@@ -1,23 +1,9 @@
 // Servidor pequeno (Cloudflare Workers) entre o app e o Claude: guarda a chave, que não pode ficar numa página pública.
 // Não guarda nem registra foto ou frase. Segredos: ANTHROPIC_API_KEY e CODIGO (o código pessoal que o app manda).
 import Anthropic from '@anthropic-ai/sdk';
+import { IDS_REFEICOES as REFEICOES, INSTRUCOES, textoDaFoto, textoDaFrase } from '../src/lib/pedido.js';
 
-const REFEICOES = ['cafe', 'almoco', 'lanches', 'jantar', 'extras'];
 const MAX_FOTO = 5_000_000; // letras em base64; o app manda perto de 300 mil
-
-const INSTRUCOES = `Você preenche o diário de calorias de uma pessoa no Brasil. O que você responder é gravado direto, sem ninguém conferir. Por isso, estime sempre: na dúvida, escolha a porção e o preparo mais comuns.
-
-Cada item é uma comida ou bebida:
-- nome: como a pessoa chamaria, em português, sem quantidade. Exemplos: "Arroz branco", "Bife acebolado".
-- refeicao: cafe (café da manhã), almoco, lanches, jantar ou extras (ceia, doce, besteira). Use a refeição informada, a não ser que a pessoa diga outra.
-- medida: medida caseira no singular, como colher de servir, concha, fatia, filé, copo ou unidade.
-- gramas: peso de uma medida, pronta para comer.
-- quantidade: quantas medidas a pessoa comeu.
-- kcal, proteina, carboidrato, gordura: em 100 g do alimento pronto, com o óleo do preparo. Siga a tabela TACO quando ela tiver o alimento, e o rótulo quando for produto de marca.`;
-
-const PARA_FOTO = `Anote o que aparece na foto para ser comido ou bebido, com numero 0 em todos os itens. Separe o que está separado no prato (arroz, feijão, carne) e mantenha inteiro o que é um prato só (lasanha, pizza, sanduíche). Use o prato, os talheres e as mãos para calcular o tamanho. Se houver rótulo legível, use os valores dele. Se a observação citar comida que não aparece, anote também. Se não houver comida na foto nem na observação, devolva a lista vazia.`;
-
-const PARA_FRASE = `O app leu a frase e já anotou o que conhece. Anote só os alimentos numerados abaixo, usando a frase para saber o tamanho e a quantidade. Em numero, repita o número da lista. Se um deles for um combo, use um item para cada parte, com o mesmo número. Se um deles não for comida nem bebida, deixe de fora.`;
 
 const numero = { type: 'number' };
 const ITEM = {
@@ -52,18 +38,16 @@ async function conferirCodigo(pedido, env) {
 function montar(p) {
   const texto = typeof p?.texto === 'string' ? p.texto.trim().slice(0, 1000) : '';
   if (!REFEICOES.includes(p?.refeicao)) throw new Falha(400, 'Pedido sem refeição.');
-  const refeicao = `Refeição informada: ${p.refeicao}.`;
   if (p.foto !== undefined) {
     if (typeof p.foto !== 'string' || !p.foto || p.foto.length > MAX_FOTO || !/^[A-Za-z0-9+/]+={0,2}$/.test(p.foto)) throw new Falha(400, 'Não consegui ler essa foto.');
     return [
       { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: p.foto } },
-      { type: 'text', text: [PARA_FOTO, refeicao, texto && `Observação da pessoa: ${texto}`].filter(Boolean).join('\n\n') },
+      { type: 'text', text: textoDaFoto({ texto, refeicao: p.refeicao }) },
     ];
   }
   const lista = Array.isArray(p.desconhecidos) ? p.desconhecidos.slice(0, 20).filter((d) => typeof d?.texto === 'string' && d.texto.trim()) : [];
   if (!texto || !lista.length) throw new Falha(400, 'Pedido sem comida.');
-  const numerada = lista.map((d, i) => `${i + 1}. ${d.texto.trim().slice(0, 120)}`).join('\n');
-  return [{ type: 'text', text: [PARA_FRASE, refeicao, `Frase: ${texto}`, numerada].join('\n\n') }];
+  return [{ type: 'text', text: textoDaFrase({ texto, refeicao: p.refeicao, desconhecidos: lista }) }];
 }
 
 function avisoDe(e) {

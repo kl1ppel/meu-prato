@@ -11,7 +11,11 @@ Controle de calorias para iPhone. Registrar custa uma frase ou um toque, sem int
 
 Cada envio para a `main` publica a página de novo (`.github/workflows/pagina.yml`). A versão nova aparece na segunda abertura.
 
-## Ligar o Claude (opcional)
+## A versão que mora dentro do Claude
+
+`npm run claude` monta em `claude/` o mesmo app para publicar como artifact no claude.ai. Lá, a foto e a comida desconhecida saem da **assinatura** de quem abre, sem chave nem servidor, e os dados ficam no banco da própria página. Capacidades que ela declara: `db` (só o dono lê e escreve), `sample` com imagens, `downloads` e `ui`.
+
+## Ligar o Claude no app do Safari (opcional, pago à parte)
 
 Sem isso o app faz tudo no aparelho. Com isso, ele também anota pela **foto do prato** e pergunta ao Claude sobre comida que não conhece. O Claude cobra por uso, na sua conta do [Console da Anthropic](https://platform.claude.com). A chave fica num servidor seu, grátis, na Cloudflare: nunca na página, que é pública.
 
@@ -59,6 +63,7 @@ node scripts/experimentar.mjs "café foi 2 ovos e 1 pão"
 
 - `src/lib/leitor.js` lê as frases; `src/dados/comuns.js` tem os alimentos do dia a dia e os apelidos.
 - `src/dados/taco.js` é gerado de `fontes/taco-alimentos.csv` (`npm run taco`).
+- `src/claude/` é o que muda na versão dentro do Claude: onde guarda (`guarda.js`) e como pergunta (`ligacao.js`). `src/lib/pedido.js` tem as instruções que o Claude recebe nas duas versões.
 - `servidor/worker.js` é o servidor que fala com o Claude; `src/lib/claude.js` é a parte do app.
 - `src/ui/` são as telas; `src/lib/` é a conta, testada em `tests/`.
 - A pasta `ios/` não fica guardada: é criada na montagem e ajustada por `scripts/ios.mjs`.

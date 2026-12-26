@@ -5,10 +5,15 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { App } from '@capacitor/app';
+import { carregarLigacao, guardarLigacao } from './claude.js';
+import { criarGuarda } from './guarda.js';
 import { precisaInstalar } from './instalar.js';
 
 export const noAparelho = Capacitor.isNativePlatform();
-export const prefs = Preferences;
+export const noClaude = false; // a versão dentro do Claude troca este arquivo por src/claude/aparelho.js
+export const guarda = criarGuarda(Preferences);
+export const carregarClaude = () => carregarLigacao(Preferences);
+export const guardarClaude = (l) => guardarLigacao(Preferences, l);
 
 const comoApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 export const instalarAntes = precisaInstalar({ nativo: noAparelho, comoApp, navegador: navigator.userAgent, toques: navigator.maxTouchPoints });

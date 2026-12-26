@@ -8,6 +8,7 @@
     "taco": "node scripts/build-taco.mjs",
     "build": "node scripts/build.mjs",
     "pagina": "node scripts/build.mjs --pagina",
+    "claude": "node scripts/build.mjs --claude",
     "dev": "node scripts/build.mjs --servir"
   },
   "dependencies": {

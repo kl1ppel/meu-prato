@@ -1,6 +1,7 @@
 node_modules/
 www/
 pagina/
+/claude/
 pessoal/
 .wrangler/
 *.ipa

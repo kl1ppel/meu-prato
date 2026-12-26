@@ -1,5 +1,6 @@
 // Fala com o servidor que consulta o Claude (servidor/worker.js). É opcional: sem ligação, tudo acontece no aparelho.
 // ligação = {url, codigo}, colada em Ajustes como "https://servidor/#CODIGO". Fica fora da cópia dos dados.
+// Dentro do Claude a ligação é {pedir, fotos} e vem pronta (src/claude/ligacao.js).
 import { refeicaoPorId } from './datas.js';
 import { MAX_GRAMAS, criarItem } from './itens.js';
 import { GRAMA, criarUnidade } from './medidas.js';
@@ -37,7 +38,7 @@ async function chamar({ url, codigo }, caminho, opcoes, { buscar = fetch, espera
 
 export const conferirLigacao = (ligacao, op) => chamar(ligacao, '/ligacao', {}, op);
 export const perguntar = async (ligacao, pedido, op) =>
-  lerItens((await chamar(ligacao, '/analisar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(pedido) }, op)).itens);
+  lerItens((ligacao.pedir ? await ligacao.pedir(pedido) : await chamar(ligacao, '/analisar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(pedido) }, op))?.itens);
 
 const entre = (n, min, max) => typeof n === 'number' && n >= min && n <= max;
 const texto = (t, max) => (typeof t === 'string' ? t.trim().slice(0, max) : '');

@@ -73,3 +73,12 @@ Pedido do dono: que o app analise com o Claude, como o antigo fazia, sem limite 
 - **Nada se perde.** O que o app não conhece fica em `duvidas`, nos dados, até alguém responder: o Claude, quando houver internet, ou a pessoa, dizendo as calorias. Só a foto se perde se o app for fechado antes da resposta.
 - **A chave fica no servidor** (`servidor/worker.js`, Cloudflare Workers), protegido por um código pessoal. O endereço dele não aparece no código publicado: a pessoa cola em Ajustes. O servidor não guarda nem registra foto ou frase.
 - **A foto é reduzida no aparelho** (1.232 px, sem os dados de local). Modelo: Claude Opus 5.6.
+
+## Dentro do Claude (desde 2026-12-25)
+
+Nem toda assinatura do Claude cobre o uso em apps de fora. Dentro do Claude, a página pergunta pela assinatura de quem abre. Por isso esse passou a ser o caminho principal; o do Safari continua de graça, sem foto.
+
+- **É o mesmo código.** O build troca só `src/lib/aparelho.js` por `src/claude/aparelho.js`.
+- **Um documento por dia** no banco, para dois aparelhos abertos não apagarem o que o outro anotou. Só vai o que mudou aqui; o que muda fora entra na tela na hora.
+- **Nunca abre vazio por engano.** Se o banco não responde, mostra erro em vez da tela de primeiro uso.
+- **Avisos** são uma tarefa agendada na conta do Claude, duas vezes por dia, que lê o dia e só fala quando falta anotar. O texto não cita calorias nem comida, porque aparece na tela bloqueada.

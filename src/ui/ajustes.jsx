@@ -4,7 +4,7 @@ import { calcularMeta } from '../lib/meta.js';
 import { exportar, importar } from '../lib/copia.js';
 import { fmt, lerNumero } from '../lib/numeros.js';
 import { conferirLigacao, lerLigacao } from '../lib/claude.js';
-import { entregarArquivo, noAparelho, permitirAvisos } from '../lib/aparelho.js';
+import { entregarArquivo, noAparelho, noClaude, permitirAvisos } from '../lib/aparelho.js';
 import { Campo, Escolha } from './comum.jsx';
 
 const LIMITES = { idade: [10, 110], alturaCm: [100, 230], pesoMetaKg: [30, 300], pesoKg: [30, 300], metaManual: [800, 6000] };
@@ -127,7 +127,14 @@ export function Ajustes({ dados, hoje, ligacao, aoLigar, aoMudar, aoRestaurar })
       <section><h2>Você e a meta</h2>
         <FormPerfil perfil={dados.perfil} pesoKg={E.pesoEm(dados, hoje)} botao="Guardar" aoSalvar={(perfil) => aoMudar((d) => ({ ...d, perfil }))} />
       </section>
-      <Claude ligacao={ligacao} aoLigar={aoLigar} />
+      {noClaude ? <>
+        <section><h2>Claude</h2><p class="fraco">{ligacao
+          ? 'Ligado pela sua assinatura. Toque na câmera, na tela Hoje, para anotar pela foto. Comida que o app não conhece ele pergunta ao Claude. Cada pergunta gasta um pouco do seu limite de uso.'
+          : 'Não consegui ligar o Claude agora. O resto do app funciona.'}</p></section>
+        <section><h2>Avisos no iPhone</h2>
+          <p class="fraco">São uma tarefa agendada na sua conta do Claude. Ela vê o que falta anotar e avisa. Para mudar o horário ou desligar, abra <a href="https://claude.ai/code/routines" target="_blank" rel="noopener">as tarefas agendadas</a>. No iPhone, deixe ligado no app do Claude, em Settings &gt; Notifications, a opção Scheduled tasks.</p>
+        </section>
+      </> : <Claude ligacao={ligacao} aoLigar={aoLigar} />}
       {noAparelho && <section><h2>Lembrete</h2>
         <p class="fraco">Um aviso por dia, e só quando o dia tem menos de três refeições anotadas.</p>
         <div class="dupla">
@@ -141,7 +148,7 @@ export function Ajustes({ dados, hoje, ligacao, aoLigar, aoMudar, aoRestaurar })
           <button class="texto perigo" aria-label={`Esquecer ${m.nome}`} onClick={() => aoMudar((d) => E.esquecer(d, m.chave))}>Esquecer</button></li>)}</ul>
       </section>}
       <section><h2>Seus dados</h2>
-        <p class="fraco">Ficam só neste aparelho. Guarde uma cópia de vez em quando: se o app for apagado, eles vão junto.</p>
+        <p class="fraco">{noClaude ? 'Ficam nesta página, na sua conta do Claude, e aparecem em qualquer aparelho em que você entrar.' : 'Ficam só neste aparelho. Guarde uma cópia de vez em quando: se o app for apagado, eles vão junto.'}</p>
         <div class="linha">
           <button class="botao claro" onClick={() => { setAvisoCopia(''); entregarArquivo(`meu-prato-${hoje}.json`, exportar(dados)).catch((e) => { if (!/cancel/i.test(e?.message ?? '')) setAvisoCopia('Não consegui gerar a cópia.'); }); }}>Guardar cópia</button>
           <Restaurar temDados aoRestaurar={aoRestaurar} />

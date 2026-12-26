@@ -3,7 +3,7 @@ import { dadosVazios } from './estado.js';
 
 const PREFIXO = 'mp.';
 const MES = 'mp.mes.';
-const PARTES = ['perfil', 'pesos', 'cardapio', 'meus', 'porcoes', 'lembrete', 'duvidas'];
+export const PARTES = ['perfil', 'pesos', 'cardapio', 'meus', 'porcoes', 'lembrete', 'duvidas'];
 
 export function criarGuarda(prefs) {
   let fila = Promise.resolve();
@@ -55,5 +55,5 @@ export function criarGuarda(prefs) {
     return vez;
   }
 
-  return { carregar, salvar };
+  return { carregar, salvar, aoChegar() {}, falha: 'Não consegui guardar a última mudança. Veja se o aparelho está sem espaço.' };
 }

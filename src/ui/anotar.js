@@ -95,7 +95,7 @@ export function usarAnotacao({ dados, catalogo, dia, hoje, mudar, ligacao }) {
     perguntando: duvidas.filter(comClaude),
     duvidas: duvidas.filter((d) => !comClaude(d)),
     anotarFrase,
-    anotarFoto: ligacao ? (arquivo, texto) => enviarFoto({ arquivo, texto, dia, refeicao: refeicao(), url: URL.createObjectURL(arquivo) }) : null,
+    anotarFoto: ligacao && ligacao.fotos !== false ? (arquivo, texto) => enviarFoto({ arquivo, texto, dia, refeicao: refeicao(), url: URL.createObjectURL(arquivo) }) : null,
     repetirFoto: () => enviarFoto(foto),
     largarFoto: () => largarFoto(foto),
     limparResposta: () => setResposta(null),
