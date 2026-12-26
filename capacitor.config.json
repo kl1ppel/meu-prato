@@ -1,0 +1,7 @@
+{
+  "appId": "br.app.meuprato",
+  "appName": "Meu Prato",
+  "webDir": "www",
+  "backgroundColor": "#ffc928",
+  "ios": { "contentInset": "never", "preferredContentMode": "mobile" }
+}

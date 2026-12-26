@@ -1,0 +1,49 @@
+# Monta o app de iPhone (.ipa sem assinatura) e publica como release, junto com a fonte da loja.
+# A AltStore ou a SideStore assinam o app com a conta Apple de quem instala.
+name: Montar o app
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+concurrency:
+  group: montar
+jobs:
+  ipa:
+    runs-on: xcode-27 # o Capacitor 9 exige Xcode 27; macos-latest ainda traz o 26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Criar o projeto de iPhone
+        run: |
+          npx cap add ios
+          node scripts/ios.mjs
+      - name: Compilar
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath montagem \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Empacotar
+        run: |
+          mkdir -p saida/Payload
+          cp -R montagem/Build/Products/Release-iphoneos/App.app saida/Payload/
+          test -f saida/Payload/App.app/public/index.html
+          (cd saida && zip -qry MeuPrato.ipa Payload)
+          node scripts/fonte.mjs saida/MeuPrato.ipa saida/fonte.json
+          cp loja/gerado/icone.png saida/icone.png
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$(node -p "require('./package.json').version")"
+          cd saida
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" MeuPrato.ipa fonte.json icone.png --clobber -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" MeuPrato.ipa fonte.json icone.png -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Meu Prato $TAG" --notes-file ../loja/novidades.txt
+          fi
+          echo "Endereço da fonte: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/fonte.json" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,6 @@
+node_modules/
+www/
+pessoal/
+*.ipa
+.DS_Store
+ios/

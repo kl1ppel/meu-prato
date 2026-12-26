@@ -1,0 +1,57 @@
+# Meu Prato: desenho
+
+Data: 2026-12-25 · Pedido do dono: "faça isso, e melhore o que der; gostaria de ter ele na loja de apps não oficiais"
+
+## Por que existe
+
+O app anterior (Cronograma alimentar, dentro do Claude) foi usado por dois dias. O motivo do abandono: **registrar cansava**. Cada refeição pedia abrir a tela, escrever, esperar, conferir item por item e confirmar. Então a regra que decide tudo aqui é: **registrar tem que custar um toque ou uma frase, e nunca uma conferência**.
+
+## Objetivos
+
+1. Seguiu o cardápio: um toque em "Comi isso" na tela inicial.
+2. Saiu do cardápio: uma frase, que pode contar o dia inteiro, e já fica salva. Corrigir é opcional e vem depois.
+3. Funciona sem internet, sem conta e sem custo por uso.
+4. Pode ser instalado por loja não oficial de iPhone.
+
+## Fora desta versão
+
+Foto do prato, código de barras, fotos do corpo, sincronizar entre aparelhos, conta de usuário.
+
+## O que faria falhar mesmo funcionando
+
+- Pedir confirmação antes de salvar.
+- Descartar em silêncio o que não entendeu.
+- Dar bronca quando a meta estoura.
+- Publicar numa loja dados pessoais do dono (cardápio da nutricionista, peso).
+
+## Caminhos considerados
+
+| Caminho | Ganho | Custo | Decisão |
+|---|---|---|---|
+| Continuar dentro do Claude | O Claude entende qualquer frase | Não entra em loja nenhuma | Descartado pelo pedido da loja |
+| App próprio com IA paga | Entende qualquer frase e foto | Chave paga dentro do app, precisa de internet | Descartado |
+| **App próprio com leitor de frases local** | Grátis, na hora, sem internet, privado | Só entende comida que conhece; o resto ele pergunta e aprende | **Escolhido (decisão do construtor)** |
+
+Empacotado com Capacitor: a mesma página vira app de iPhone. O instalador (.ipa) só pode ser montado em macOS, então sai pelo GitHub Actions.
+
+## Como funciona
+
+- **Hoje:** calorias que restam, proteína, a caixa de frase e as cinco refeições. Cada refeição mostra a opção do cardápio que a pessoa mais come, com "Comi isso", e as outras a um toque.
+- **Leitor de frases:** separa por refeição ("almoço marmita de frango, à tarde um pastel"), entende medida caseira, gramas, "meio", "pequeno", "bastante", água ("2 copos de água") e peso ("pesei 93,4"). O que não conhece aparece com um campo de calorias, e o alimento fica aprendido.
+- **Aprende porções:** quem corrige "arroz" para 2 escumadeiras passa a ter 2 escumadeiras quando escrever só "arroz".
+- **Progresso:** água, exercício, peso e calorias dos últimos 14 dias.
+- **Cardápio:** opções de cada refeição, criadas por frase.
+- **Ajustes:** perfil, meta, lembrete diário (desligado de fábrica) e cópia dos dados.
+
+## Dados
+
+Tudo no aparelho (Preferences do iOS): `perfil`, `pesos`, `cardapio`, `meus` (alimentos aprendidos), `porcoes`, `lembrete` e um registro por mês (`mes.AAAA-MM`). Os valores por 100 g ficam gravados no item, então o histórico não muda se a tabela mudar.
+
+Os alimentos vêm da TACO (4ª edição, NEPA/Unicamp). Os que ela não tem (whey, pizza, pastel assado) usam médias aproximadas e aparecem com a marca "aproximado".
+
+Os dados do dono (cardápio, peso, os dois dias registrados) saem do app antigo para um arquivo em `pessoal/`, fora do git, e entram por Ajustes > Restaurar cópia.
+
+## Loja
+
+1. **AltStore Classic ou SideStore:** aceitam qualquer .ipa, sem análise e sem custo. O app vence a cada 7 dias e precisa ser renovado; limite de 3 apps por aparelho.
+2. **AltStore PAL (no Brasil desde junho de 2026):** exige conta paga de desenvolvedor da Apple e autenticação (notarização) da Apple. Fica para depois; o app é o mesmo.
