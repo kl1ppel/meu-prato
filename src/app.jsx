@@ -7,7 +7,7 @@ import { cardapioPadrao } from './lib/cardapio-padrao.js';
 import * as E from './lib/estado.js';
 import { criarGuarda } from './lib/guarda.js';
 import { planejarLembretes } from './lib/lembretes.js';
-import { agendarAvisos, aoVoltar, prefs } from './lib/aparelho.js';
+import { agendarAvisos, aoVoltar, instalarAntes, prefs } from './lib/aparelho.js';
 import { Icone } from './ui/comum.jsx';
 import { Hoje } from './ui/hoje.jsx';
 import { Progresso } from './ui/progresso.jsx';
@@ -16,6 +16,23 @@ import { Ajustes, FormPerfil, Restaurar } from './ui/ajustes.jsx';
 
 const guarda = criarGuarda(prefs);
 const TELAS = [['hoje', 'Hoje'], ['progresso', 'Progresso'], ['cardapio', 'Cardápio'], ['ajustes', 'Ajustes']];
+
+function Instalar({ aoPular }) {
+  return (
+    <main class="boas-vindas">
+      <div class="campo-amarelo"><h1>Ponha na Tela de Início.</h1><p>Assim ele abre como app, funciona sem internet e guarda seus dados no ícone.</p></div>
+      <div class="pagina">
+        <ol class="passos">
+          <li>Toque em <b>Compartilhar</b>, o quadrado com a seta para cima. Se ele não aparecer, toque antes em <b>•••</b>.</li>
+          <li>Escolha <b>Adicionar à Tela de Início</b> e confirme em <b>Adicionar</b>.</li>
+          <li>Feche esta aba e abra o <b>Meu Prato</b> pelo ícone.</li>
+        </ol>
+        <p class="nota">O que você anotar nesta aba não passa para o ícone.</p>
+        <button class="texto" onClick={aoPular}>Usar nesta aba mesmo assim</button>
+      </div>
+    </main>
+  );
+}
 
 function BoasVindas({ aoComecar, aoRestaurar }) {
   return (
@@ -36,6 +53,7 @@ function App() {
   const [hoje, setHoje] = useState(() => chaveDia(agora()));
   const [dia, setDia] = useState(hoje);
   const [antes, setAntes] = useState(null); // para desfazer a última frase
+  const [instalar, setInstalar] = useState(instalarAntes);
   const atual = useRef(null);
   const hojeRef = useRef(hoje);
 
@@ -79,6 +97,7 @@ function App() {
   }, [dados?.meus, dados?.porcoes, dados?.cardapio, hoje]);
 
   if (!dados) return erro ? <main class="pagina"><h1>Meu Prato</h1><p>{erro} Seus dados não foram apagados.</p><button class="botao" onClick={abrir}>Tentar de novo</button></main> : null;
+  if (!dados.perfil && instalar) return <Instalar aoPular={() => setInstalar(false)} />;
   if (!dados.perfil) {
     return <BoasVindas
       aoComecar={(perfil, kg) => mudar((d) => E.registrarPeso({ ...d, perfil, cardapio: cardapioPadrao(criarCatalogo()).cardapio }, hoje, kg))}

@@ -2,6 +2,15 @@
 
 Controle de calorias para iPhone. Registrar custa uma frase ou um toque, sem internet e sem cadastro.
 
+## Usar pelo Safari, sem loja
+
+1. No iPhone, abra **https://kl1ppel.github.io/meu-prato/** no Safari.
+2. Toque em **Compartilhar > Adicionar à Tela de Início** e abra sempre pelo ícone.
+
+É grátis, não vence, não pede conta Apple e funciona sem internet depois da primeira abertura. Só não tem o lembrete diário. Os dados do ícone ficam separados dos da aba do Safari e somem se o ícone for apagado: guarde uma cópia de vez em quando, em **Ajustes**.
+
+Cada envio para a `main` publica a página de novo (`.github/workflows/pagina.yml`). A versão nova aparece na segunda abertura.
+
 ## Pôr na loja não oficial
 
 Você precisa de uma conta no GitHub. O arquivo do iPhone (.ipa) só pode ser montado num Mac, e o GitHub empresta um de graça para repositórios públicos.
@@ -10,7 +19,7 @@ Você precisa de uma conta no GitHub. O arquivo do iPhone (.ipa) só pode ser mo
 2. Envie esta pasta para ele. A pasta `pessoal/` fica de fora sozinha (está no `.gitignore`).
 3. No repositório, abra **Actions > Montar o app > Run workflow**. No fim aparece uma release com `MeuPrato.ipa` e `fonte.json`.
 4. O endereço da sua loja é:
-   `https://github.com/SEU-USUARIO/meu-prato/releases/latest/download/fonte.json`
+   `https://github.com/kl1ppel/meu-prato/releases/latest/download/fonte.json`
 
 ## Instalar no iPhone
 
@@ -31,6 +40,7 @@ A **AltStore PAL** (loja autorizada pela Apple, no Brasil desde junho de 2026) n
 ```
 npm install
 npm run dev     # abre em http://localhost:5190
+npm run pagina  # monta a versão do Safari em pagina/
 npm test
 node scripts/experimentar.mjs "café foi 2 ovos e 1 pão"
 ```

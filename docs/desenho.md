@@ -55,3 +55,11 @@ Os dados do dono (cardápio, peso, os dois dias registrados) saem do app antigo 
 
 1. **AltStore Classic ou SideStore:** aceitam qualquer .ipa, sem análise e sem custo. O app vence a cada 7 dias e precisa ser renovado; limite de 3 apps por aparelho.
 2. **AltStore PAL (no Brasil desde junho de 2026):** exige conta paga de desenvolvedor da Apple e autenticação (notarização) da Apple. Fica para depois; o app é o mesmo.
+
+## Pelo Safari (desde 2026-12-25)
+
+A mesma página, publicada no GitHub Pages, entra na Tela de Início e abre em tela cheia. Existe porque, em dezembro de 2026, a Apple passou a recusar o login dos instaladores (erro -29004) e a loja ficou fora do alcance.
+
+- `src/sw.js` guarda todos os arquivos na primeira visita; depois o app abre sempre dali. A versão é a soma dos arquivos, então qualquer mudança vira versão nova.
+- No iPhone, a aba do Safari e o ícone guardam dados separados. Por isso a aba pede para instalar antes de perguntar qualquer coisa.
+- Sem lembrete: avisar com o app fechado exigiria um servidor. A cópia sai pelo Compartilhar do iPhone.

@@ -1,0 +1,30 @@
+# Publica a versão que abre pelo Safari em https://kl1ppel.github.io/meu-prato/
+name: Publicar a página
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pagina
+jobs:
+  pagina:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - run: npm test
+      - run: npm run pagina
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: pagina
+      - id: publicar
+        uses: actions/deploy-pages@v5

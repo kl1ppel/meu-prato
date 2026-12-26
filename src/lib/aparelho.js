@@ -5,9 +5,14 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { App } from '@capacitor/app';
+import { precisaInstalar } from './instalar.js';
 
 export const noAparelho = Capacitor.isNativePlatform();
 export const prefs = Preferences;
+
+const comoApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+export const instalarAntes = precisaInstalar({ nativo: noAparelho, comoApp, navegador: navigator.userAgent, toques: navigator.maxTouchPoints });
+if (comoApp && !noAparelho) navigator.storage?.persist?.().catch(() => {}); // pede ao Safari para não limpar os dados sozinho
 
 export async function permitirAvisos() {
   if (!noAparelho) return false;
@@ -35,8 +40,13 @@ export async function entregarArquivo(nome, texto) {
     await Share.share({ title: nome, files: [uri] });
     return;
   }
+  const arquivo = new File([texto], nome, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [arquivo] })) {
+    await navigator.share({ files: [arquivo] }).catch((e) => { if (e.name !== 'AbortError') throw e; }); // desistir não é erro
+    return;
+  }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([texto], { type: 'application/json' }));
+  a.href = URL.createObjectURL(arquivo);
   a.download = nome;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);

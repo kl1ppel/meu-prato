@@ -109,3 +109,4 @@ input, select, .campo textarea { width: 100%; min-height: 46px; padding: 10px 12
 /* Faixa atrás do relógio do iPhone, para o conteúdo não passar por baixo dele. */
 body::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--papel); z-index: 4; }
 body:has(.campo-amarelo)::before { background: var(--milho); }
+.passos { margin: 0; padding-left: 26px; display: grid; gap: 14px; font-size: 17px; } .passos li::marker { font-family: var(--titulo); font-weight: 750; }

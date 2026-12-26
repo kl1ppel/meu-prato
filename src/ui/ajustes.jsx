@@ -76,10 +76,11 @@ export function Restaurar({ temDados, aoRestaurar }) {
 
 export function Ajustes({ dados, hoje, aoMudar, aoRestaurar }) {
   const [aviso, setAviso] = useState('');
+  const [avisoCopia, setAvisoCopia] = useState('');
   const { lembrete } = dados;
   async function ligar(ligado) {
     if (ligado && !(await permitirAvisos())) {
-      setAviso(noAparelho ? 'O iPhone não deixou. Libere em Ajustes > Notificações > Meu Prato.' : 'O lembrete só funciona no app instalado no celular.');
+      setAviso('O iPhone não deixou. Libere em Ajustes > Notificações > Meu Prato.');
       return;
     }
     setAviso('');
@@ -91,14 +92,14 @@ export function Ajustes({ dados, hoje, aoMudar, aoRestaurar }) {
       <section><h2>Você e a meta</h2>
         <FormPerfil perfil={dados.perfil} pesoKg={E.pesoEm(dados, hoje)} botao="Guardar" aoSalvar={(perfil) => aoMudar((d) => ({ ...d, perfil }))} />
       </section>
-      <section><h2>Lembrete</h2>
+      {noAparelho && <section><h2>Lembrete</h2>
         <p class="fraco">Um aviso por dia, e só quando o dia tem menos de três refeições anotadas.</p>
         <div class="dupla">
           <Escolha rotulo="Aviso" valor={lembrete.ligado} opcoes={[[false, 'Desligado'], [true, 'Ligado']]} aoMudar={ligar} />
           <Campo rotulo="Horário"><input id="lembrete-hora" type="time" value={lembrete.hora} onChange={(e) => { const { value } = e.currentTarget; if (value) aoMudar((d) => ({ ...d, lembrete: { ...d.lembrete, hora: value } })); }} /></Campo>
         </div>
         <p role="status" class="nota">{aviso}</p>
-      </section>
+      </section>}
       {dados.meus.length > 0 && <section><h2>Alimentos que você ensinou</h2>
         <ul class="lista">{dados.meus.map((m) => <li key={m.chave}><span>{m.nome}<small>{fmt(m.por100g.kcal * (m.unidades[0].gramas / 100))} kcal cada</small></span>
           <button class="texto perigo" aria-label={`Esquecer ${m.nome}`} onClick={() => aoMudar((d) => E.esquecer(d, m.chave))}>Esquecer</button></li>)}</ul>
@@ -106,9 +107,10 @@ export function Ajustes({ dados, hoje, aoMudar, aoRestaurar }) {
       <section><h2>Seus dados</h2>
         <p class="fraco">Ficam só neste aparelho. Guarde uma cópia de vez em quando: se o app for apagado, eles vão junto.</p>
         <div class="linha">
-          <button class="botao claro" onClick={() => entregarArquivo(`meu-prato-${hoje}.json`, exportar(dados)).catch((e) => { if (!/cancel/i.test(e?.message ?? '')) setAviso('Não consegui gerar a cópia.'); })}>Guardar cópia</button>
+          <button class="botao claro" onClick={() => { setAvisoCopia(''); entregarArquivo(`meu-prato-${hoje}.json`, exportar(dados)).catch((e) => { if (!/cancel/i.test(e?.message ?? '')) setAvisoCopia('Não consegui gerar a cópia.'); }); }}>Guardar cópia</button>
           <Restaurar temDados aoRestaurar={aoRestaurar} />
         </div>
+        <p role="status" class="nota perigo">{avisoCopia}</p>
       </section>
       <section class="sobre"><p>Valores da Tabela Brasileira de Composição de Alimentos (TACO, 4ª edição, NEPA/Unicamp). Os marcados como aproximados são médias. As metas são estimativas e não substituem um nutricionista.</p></section>
     </main>
