@@ -11,6 +11,18 @@ Controle de calorias para iPhone. Registrar custa uma frase ou um toque, sem int
 
 Cada envio para a `main` publica a página de novo (`.github/workflows/pagina.yml`). A versão nova aparece na segunda abertura.
 
+## Ligar o Claude (opcional)
+
+Sem isso o app faz tudo no aparelho. Com isso, ele também anota pela **foto do prato** e pergunta ao Claude sobre comida que não conhece. O Claude cobra por uso, na sua conta do [Console da Anthropic](https://platform.claude.com). A chave fica num servidor seu, grátis, na Cloudflare: nunca na página, que é pública.
+
+1. Publique o servidor: `npx wrangler deploy --config servidor/wrangler.toml`
+2. Guarde nele a chave e um código inventado, com 12 letras ou mais:
+   `npx wrangler secret put ANTHROPIC_API_KEY --config servidor/wrangler.toml`
+   `npx wrangler secret put CODIGO --config servidor/wrangler.toml`
+3. No app aberto pelo ícone, em **Ajustes > Claude**, cole o endereço do servidor com o código no fim: `https://SEU-SERVIDOR.workers.dev/#CODIGO`
+
+Quem tiver esse endereço completo gasta na sua conta. Para cortar o acesso, troque o `CODIGO`.
+
 ## Pôr na loja não oficial
 
 Você precisa de uma conta no GitHub. O arquivo do iPhone (.ipa) só pode ser montado num Mac, e o GitHub empresta um de graça para repositórios públicos.
@@ -47,5 +59,6 @@ node scripts/experimentar.mjs "café foi 2 ovos e 1 pão"
 
 - `src/lib/leitor.js` lê as frases; `src/dados/comuns.js` tem os alimentos do dia a dia e os apelidos.
 - `src/dados/taco.js` é gerado de `fontes/taco-alimentos.csv` (`npm run taco`).
+- `servidor/worker.js` é o servidor que fala com o Claude; `src/lib/claude.js` é a parte do app.
 - `src/ui/` são as telas; `src/lib/` é a conta, testada em `tests/`.
 - A pasta `ios/` não fica guardada: é criada na montagem e ajustada por `scripts/ios.mjs`.

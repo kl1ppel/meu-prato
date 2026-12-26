@@ -1,4 +1,4 @@
-// Item = {id, nome, chave, fonte: 'taco'|'aproximado'|'meu', por100g, unidade: {nome, plural, gramas}, qtd}
+// Item = {id, nome, chave, fonte: 'taco'|'aproximado'|'meu'|'claude', por100g, unidade: {nome, plural, gramas}, qtd}
 // Os valores por 100 g ficam no próprio item: o histórico não muda se a tabela mudar.
 import { fmt } from './numeros.js';
 

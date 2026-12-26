@@ -14,6 +14,7 @@ export function ajustarPlist(p) {
   p = trocar(p, /(UIRequiredDeviceCapabilities<\/key>\s*<array>\s*<string>)[^<]*/, '$1arm64', 'o tipo de aparelho');
   p = trocar(p, /(UISupportedInterfaceOrientations<\/key>\s*<array>)[\s\S]*?(\s*<\/array>)/, '$1\n\t\t<string>UIInterfaceOrientationPortrait</string>$2', 'as orientações');
   if (!p.includes('ITSAppUsesNonExemptEncryption')) p = trocar(p, /<\/dict>\s*<\/plist>\s*$/, '\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n</dict>\n</plist>\n', 'o fim do arquivo');
+  if (!p.includes('NSCameraUsageDescription')) p = trocar(p, /<\/dict>\s*<\/plist>\s*$/, '\t<key>NSCameraUsageDescription</key>\n\t<string>Para anotar a refeição pela foto do prato.</string>\n</dict>\n</plist>\n', 'o fim do arquivo');
   return p;
 }
 

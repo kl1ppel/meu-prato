@@ -1,5 +1,5 @@
 // Junta TACO, comuns, alimentos aprendidos e opções do cardápio num lugar só para achar por nome.
-// Alimento = {chave, nome, fonte: 'taco'|'aproximado'|'meu', por100g, unidades: [{nome, plural, gramas}], porcao}
+// Alimento = {chave, nome, fonte: 'taco'|'aproximado'|'meu'|'claude', por100g, unidades: [{nome, plural, gramas}], porcao}
 import { TACO } from '../dados/taco.js';
 import { COMUNS } from '../dados/comuns.js';
 import { GRAMA, criarUnidade } from './medidas.js';
@@ -37,7 +37,7 @@ const BASE = (() => {
 })();
 
 const doMeu = (m) => ({
-  chave: m.chave, nome: m.nome, fonte: 'meu', por100g: m.por100g, porcao: 1, apelidos: [m.nome], ordem: -1,
+  chave: m.chave, nome: m.nome, fonte: m.fonte ?? 'meu', por100g: m.por100g, porcao: 1, apelidos: [m.nome], ordem: -1,
   unidades: [...m.unidades.map((u) => criarUnidade(u.nome, u.gramas)), GRAMA],
 });
 
@@ -66,7 +66,7 @@ export function criarCatalogo({ meus = [], cardapio = {}, porcoes = {} } = {}) {
       if (!apelido) continue;
       const dono = apelidos.get(apelido);
       if (dono) {
-        if (dono.fonte !== 'meu') repetidos.push(apelido);
+        if (dono.ordem >= 0) repetidos.push(apelido);
         continue;
       }
       apelidos.set(apelido, a);
@@ -116,7 +116,7 @@ export function criarCatalogo({ meus = [], cardapio = {}, porcoes = {} } = {}) {
           pontos = Math.max(pontos, (nome[0].startsWith(termos[0]) ? 4 : 0) + (nome.length === termos.length ? 3 : 0));
         }
         if (pontos < 0) continue;
-        achados.push({ a, pontos: pontos + (a.fonte === 'meu' ? 15 : a.ordem < Infinity ? 5 : 0) - (cru ? 2 : 0) });
+        achados.push({ a, pontos: pontos + (a.ordem < 0 ? 15 : a.ordem < Infinity ? 5 : 0) - (cru ? 2 : 0) });
       }
       return achados
         .sort((x, y) => y.pontos - x.pontos || x.a.ordem - y.a.ordem || x.a.nome.length - y.a.nome.length)

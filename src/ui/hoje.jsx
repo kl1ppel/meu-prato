@@ -1,13 +1,13 @@
 import { useRef, useState } from 'preact/hooks';
-import { REFEICOES, dataMedia, nomeDia, refeicaoDaHora, somarDias, agora } from '../lib/datas.js';
+import { REFEICOES, dataMedia, nomeDia, somarDias } from '../lib/datas.js';
 import * as E from '../lib/estado.js';
 import { criarItem, descreverQtd, nutrientesDo, somar } from '../lib/itens.js';
-import { lerFrase } from '../lib/leitor.js';
 import { fmt, lerNumero } from '../lib/numeros.js';
 import { contasDoDia } from '../lib/progresso.js';
 import { Icone } from './comum.jsx';
 import { EditorItem } from './editor.jsx';
 
+const SELO = { aproximado: ', aproximado', claude: ', estimado' };
 const kcalDe = (itens) => fmt(somar(itens).kcal);
 const largura = (parte, todo) => `${Math.min(100, Math.max(0, todo > 0 ? (parte / todo) * 100 : 0))}%`;
 
@@ -29,18 +29,18 @@ function Topo({ dia, hoje, contas, aoMudarDia }) {
   );
 }
 
-function Duvida({ duvida, catalogo, aoEscolher, aoEnsinar, aoDispensar }) {
+function Duvida({ duvida, quando, falha, catalogo, aoEscolher, aoEnsinar, aoDispensar }) {
   const [kcal, setKcal] = useState('');
   const valor = lerNumero(kcal);
   const parecidos = catalogo.parecidos(duvida.texto);
   return (
     <form class="duvida" onSubmit={(e) => { e.preventDefault(); if (valor > 0 && valor <= 900) aoEnsinar(valor); }}>
-      <p>Não conheço <b>{duvida.texto}</b>.</p>
+      <p>Não conheço <b>{duvida.texto}</b>{quando}.{falha && <small>{falha}</small>}</p>
       {parecidos.length > 0 && <div class="chips" role="group" aria-label="Você quis dizer">
         {parecidos.map((a) => <button type="button" key={a.chave} onClick={() => aoEscolher(a)}>{a.nome}</button>)}
       </div>}
       <div class="linha">
-        <label class="campo"><span>Calorias em 1</span><input id={`kcal-${duvida.id}`} inputMode="numeric" autocomplete="off" value={kcal} onInput={(e) => setKcal(e.currentTarget.value)} /></label>
+        <label class="campo"><span>Calorias em {duvida.emGramas ? '100 g' : '1'}</span><input id={`kcal-${duvida.id}`} inputMode="numeric" autocomplete="off" value={kcal} onInput={(e) => setKcal(e.currentTarget.value)} /></label>
         <button class="botao" disabled={!(valor > 0 && valor <= 900)}>Guardar</button>
         <button type="button" class="texto" onClick={aoDispensar}>Ignorar</button>
       </div>
@@ -62,7 +62,7 @@ function Refeicao({ refeicao, dia, dados, hoje, aberta, aoAbrir, aoMudar, aoEdit
       <header><h2>{nome}</h2>{!vazia && <p><b>{kcalDe(itens)}</b> kcal</p>}</header>
       {!vazia && <ul class="itens">
         {itens.map((i) => <li key={i.id}><button onClick={() => aoEditar(id, i.id)}>
-          <span>{i.nome}<small>{descreverQtd(i)}{i.fonte === 'aproximado' ? ', aproximado' : ''}</small></span><span>{fmt(nutrientesDo(i).kcal)}</span>
+          <span>{i.nome}<small>{descreverQtd(i)}{SELO[i.fonte]}</small></span><span>{fmt(nutrientesDo(i).kcal)}</span>
         </button></li>)}
       </ul>}
       {(visiveis.length > 0 || aberta) && <ul class="opcoes">
@@ -99,69 +99,67 @@ function Refeicao({ refeicao, dia, dados, hoje, aberta, aoAbrir, aoMudar, aoEdit
   );
 }
 
-function contar(leitura, antes, depois, dia) {
-  const alvo = somarDias(dia, leitura.dia);
-  const partes = REFEICOES.map((r) => {
-    const novos = E.diaDe(depois, alvo)[r.id].slice(E.diaDe(antes, alvo)[r.id].length);
-    return novos.length ? `${r.nome}: ${kcalDe(novos)} kcal` : null;
-  });
-  if (leitura.aguaMl) partes.push(`Água: ${fmt(leitura.aguaMl)} ml`);
-  if (leitura.pesoKg) partes.push(`Peso: ${fmt(leitura.pesoKg, 1)} kg`);
-  return partes.filter(Boolean);
+function Foto({ foto, aoRepetir, aoLargar }) {
+  return (
+    <div class="duvida foto">
+      <img src={foto.url} alt="Foto que você mandou" />
+      <p>{foto.lendo ? 'Olhando a foto…' : foto.erro}</p>
+      {!foto.lendo && <div class="acoes"><button class="botao" onClick={aoRepetir}>Tentar de novo</button><button class="texto" onClick={aoLargar}>Descartar</button></div>}
+    </div>
+  );
 }
 
-export function Hoje({ dados, catalogo, dia, hoje, aoMudarDia, aoMudar, aoDesfazer, podeDesfazer }) {
+export function Hoje({ dados, catalogo, dia, hoje, anotacao, aoMudarDia, aoMudar, aoDesfazer, podeDesfazer }) {
+  const { resposta, foto, falhas, perguntando, duvidas, anotarFrase, anotarFoto } = anotacao;
   const [frase, setFrase] = useState('');
-  const [resposta, setResposta] = useState(null); // {linhas, ontem}
-  const [duvidas, setDuvidas] = useState([]);
   const [aberta, setAberta] = useState(null);
   const [editando, setEditando] = useState(null); // {refeicao, id}
   const campo = useRef(null);
+  const camera = useRef(null);
   const contas = contasDoDia(dados, dia);
   const item = editando && E.diaDe(dados, dia)[editando.refeicao].find((i) => i.id === editando.id);
+  const deOutroDia = (d) => (d === dia ? '' : ` (${nomeDia(d, hoje).toLowerCase()}, ${dataMedia(d)})`);
 
   function enviar(e) {
     e?.preventDefault();
-    if (!frase.trim()) return;
-    const leitura = lerFrase(frase, catalogo, { refeicao: dia === hoje ? refeicaoDaHora(agora()) : 'almoco' });
-    const depois = E.aplicarFrase(dados, leitura, dia);
-    const linhas = contar(leitura, dados, depois, dia);
-    if (!linhas.length && !leitura.naoAchei.length) {
-      setResposta({ linhas: ['Não achei comida nessa frase. Tente algo como “2 ovos e 1 pão”.'], nada: true });
-      return;
-    }
-    if (depois !== dados) aoMudar(() => depois, true);
-    setResposta({ linhas, ontem: leitura.dia < 0, nada: !linhas.length });
-    setDuvidas(leitura.naoAchei.map((n, i) => ({ ...n, id: `${Date.now()}-${i}`, dia: somarDias(dia, leitura.dia) })));
+    if (!frase.trim() || !anotarFrase(frase)) return;
     setFrase('');
     campo.current?.blur();
   }
-  const resolver = (duvida, mudanca) => {
-    if (mudanca) aoMudar(mudanca);
-    setDuvidas((l) => l.filter((d) => d !== duvida));
-  };
+  function fotografar(e) {
+    const arquivo = e.currentTarget.files?.[0];
+    e.currentTarget.value = '';
+    if (!arquivo) return;
+    anotarFoto(arquivo, frase.trim());
+    setFrase('');
+  }
+  const resolver = (duvida, mudanca = (d) => d) => aoMudar((d) => E.dispensar(mudanca(d), duvida.id));
 
   return (
     <main>
       <div class="campo-amarelo">
-        <Topo dia={dia} hoje={hoje} contas={contas} aoMudarDia={(d) => { setResposta(null); setDuvidas([]); setAberta(null); aoMudarDia(d); }} />
+        <Topo dia={dia} hoje={hoje} contas={contas} aoMudarDia={(d) => { anotacao.limparResposta(); setAberta(null); aoMudarDia(d); }} />
         <form class="frase" onSubmit={enviar}>
           <label for="frase">O que você comeu?</label>
-          <div>
+          <div class={anotarFoto ? 'com-camera' : undefined}>
             <textarea id="frase" ref={campo} rows="2" enterkeyhint="send" value={frase}
               placeholder="Exemplo: café foi 2 ovos e 1 pão, almoço arroz, feijão e bife"
               onInput={(e) => setFrase(e.currentTarget.value)}
               onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && !e.isComposing && enviar(e)} />
+            {anotarFoto && <button type="button" class="camera" aria-label="Anotar pela foto" disabled={foto?.lendo} onClick={() => camera.current.click()}><Icone nome="camera" /></button>}
             <button aria-label="Anotar" disabled={!frase.trim()}><Icone nome="enviar" /></button>
           </div>
+          {anotarFoto && <input id="foto" ref={camera} type="file" accept="image/*" hidden onChange={fotografar} />}
         </form>
         <div role="status">
           {resposta && resposta.linhas.length > 0 && <div class="resposta">
-            <p>{resposta.ontem && 'No dia anterior. '}{resposta.linhas.join(' · ')}</p>
-            {!resposta.nada && podeDesfazer && <button class="texto" onClick={() => { aoDesfazer(); setResposta(null); setDuvidas([]); }}>Desfazer</button>}
+            <p>{resposta.dia !== dia && `Em ${dataMedia(resposta.dia)}. `}{resposta.linhas.join(' · ')}</p>
+            {!resposta.nada && podeDesfazer && <button class="texto" onClick={() => { aoDesfazer(); anotacao.limparResposta(); }}>Desfazer</button>}
           </div>}
+          {perguntando.length > 0 && <p class="pensando">Perguntando ao Claude: {perguntando.map((d) => d.texto).join(', ')}…</p>}
+          {foto && <Foto foto={foto} aoRepetir={anotacao.repetirFoto} aoLargar={() => { setFrase((f) => f || foto.texto); anotacao.largarFoto(); }} />}
         </div>
-        {duvidas.map((d) => <Duvida key={d.id} duvida={d} catalogo={catalogo}
+        {duvidas.map((d) => <Duvida key={d.id} duvida={d} quando={deOutroDia(d.dia)} falha={falhas[d.id]} catalogo={catalogo}
           aoEscolher={(a) => resolver(d, (x) => E.adicionar(x, d.dia, d.refeicao, [criarItem(a, a.unidades[0], a.porcao * d.qtd)]))}
           aoEnsinar={(kcal) => resolver(d, (x) => E.aprender(x, d.dia, { ...d, kcal }))}
           aoDispensar={() => resolver(d)} />)}

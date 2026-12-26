@@ -1,9 +1,11 @@
 // Mudanças nos dados, sem efeitos: cada função recebe os dados e devolve dados novos.
 // dados = {perfil, pesos: [{data, kg}], cardapio: {refeicao: [{id, nome, itens, usos: [data]}]}, meus, porcoes,
-//          lembrete: {ligado, hora}, meses: {'AAAA-MM': {'AAAA-MM-DD': Dia}}}
+//          lembrete: {ligado, hora}, meses: {'AAAA-MM': {'AAAA-MM-DD': Dia}},
+//          duvidas: [{id, dia, refeicao, texto, qtd, emGramas?, frase, semResposta?}]} (o que o leitor não conheceu, até alguém responder)
 import { REFEICOES, mesDe, somarDias } from './datas.js';
 import { copiarItens, criarItem } from './itens.js';
-import { criarUnidade } from './medidas.js';
+import { ehVaga } from './leitor.js';
+import { GRAMA, criarUnidade } from './medidas.js';
 import { chaveDe } from './texto.js';
 
 const porRefeicao = () => Object.fromEntries(REFEICOES.map((r) => [r.id, []]));
@@ -11,7 +13,7 @@ export const diaVazio = () => ({ ...porRefeicao(), aguaMl: 0, exercicioKcal: 0 }
 const VAZIO = Object.freeze(diaVazio());
 
 export const dadosVazios = () => ({
-  perfil: null, pesos: [], cardapio: porRefeicao(), meus: [], porcoes: {}, lembrete: { ligado: false, hora: '21:00' }, meses: {},
+  perfil: null, pesos: [], cardapio: porRefeicao(), meus: [], porcoes: {}, lembrete: { ligado: false, hora: '21:00' }, meses: {}, duvidas: [],
 });
 
 export const diaDe = (dados, chave) => dados.meses[mesDe(chave)]?.[chave] ?? VAZIO;
@@ -49,13 +51,14 @@ export const repetirDiaAnterior = (dados, chave, refeicao) =>
   adicionar(dados, chave, refeicao, copiarItens(diaDe(dados, somarDias(chave, -1))[refeicao]));
 
 // O que o leitor entendeu, gravado de uma vez. `chave` é o dia aberto na tela.
-export function aplicarFrase(dados, leitura, chave) {
+export function aplicarFrase(dados, leitura, chave, frase = '') {
   const dia = somarDias(chave, leitura.dia);
   let d = dados;
   for (const [refeicao, itens] of Object.entries(leitura.refeicoes)) d = adicionar(d, dia, refeicao, itens);
   for (const refeicao of leitura.repetirOntem) d = repetirDiaAnterior(d, dia, refeicao);
   if (leitura.aguaMl) d = mudarDia(d, dia, { aguaMl: diaDe(d, dia).aguaMl + leitura.aguaMl });
   if (leitura.pesoKg) d = registrarPeso(d, dia, leitura.pesoKg);
+  if (leitura.naoAchei.length) d = { ...d, duvidas: [...d.duvidas, ...leitura.naoAchei.map((n) => ({ ...n, id: crypto.randomUUID(), dia, frase }))] };
   return d;
 }
 
@@ -73,19 +76,48 @@ export const moverItem = (dados, chave, de, para, id) => {
 
 const primeiraMaiuscula = (t) => t[0].toUpperCase() + t.slice(1);
 
+const mesmoNome = (a, b) => chaveDe(a).join(' ') === chaveDe(b).join(' ');
+
+// Põe um alimento em `meus`; com o mesmo nome, corrige o que já havia. Devolve [dados, alimento].
+function guardarMeu(dados, nome, valores) {
+  const antigo = dados.meus.find((m) => mesmoNome(m.nome, nome));
+  const alimento = { chave: antigo?.chave ?? `m:${crypto.randomUUID()}`, nome: antigo?.nome ?? primeiraMaiuscula(nome.trim()), ...valores };
+  return [{ ...dados, meus: antigo ? dados.meus.map((m) => (m === antigo ? alimento : m)) : [...dados.meus, alimento] }, alimento];
+}
+
 // "torta de limão" que o leitor não conhecia: vira alimento seu, por unidade, e entra na refeição.
-export function aprender(dados, chave, { texto, qtd, refeicao, kcal, prot = 0 }) {
-  const id = chaveDe(texto).join(' ');
-  const antigo = dados.meus.find((m) => chaveDe(m.nome).join(' ') === id);
-  const alimento = {
-    chave: antigo?.chave ?? `m:${crypto.randomUUID()}`,
-    nome: antigo?.nome ?? primeiraMaiuscula(texto.trim()),
-    por100g: { kcal, prot, carb: 0, gord: 0 },
-    unidades: [{ nome: 'unidade', gramas: 100 }],
-  };
-  const meus = antigo ? dados.meus.map((m) => (m === antigo ? alimento : m)) : [...dados.meus, alimento];
-  const item = criarItem({ ...alimento, fonte: 'meu' }, criarUnidade('unidade', 100), qtd);
-  return adicionar({ ...dados, meus }, chave, refeicao, [item]);
+// Pesada em gramas, `kcal` vale para 100 g; senão, para uma unidade.
+export function aprender(dados, chave, { texto, qtd, refeicao, kcal, prot = 0, emGramas = false }) {
+  const [d, alimento] = guardarMeu(dados, texto, { por100g: { kcal, prot, carb: 0, gord: 0 }, unidades: [{ nome: emGramas ? 'porção' : 'unidade', gramas: 100 }] });
+  return adicionar(d, chave, refeicao, [criarItem({ ...alimento, fonte: 'meu' }, emGramas ? GRAMA : criarUnidade('unidade', 100), qtd)]);
+}
+
+export const dispensar = (dados, id) => ({ ...dados, duvidas: dados.duvidas.filter((x) => x.id !== id) });
+
+// Respostas do Claude: [{numero, item}], com o número da dúvida na lista perguntada, a partir de 1.
+// O que ficou sem resposta volta a ser pergunta para a pessoa.
+export function responderDuvidas(dados, perguntadas, respostas) {
+  let d = dados;
+  perguntadas.forEach(({ id }, i) => {
+    const duvida = d.duvidas.find((x) => x.id === id);
+    if (!duvida) return; // resolvida à mão, ou a frase foi desfeita, enquanto o Claude pensava
+    const itens = respostas.filter((r) => r.numero === i + 1).map((r) => r.item);
+    if (!itens.length) {
+      d = { ...d, duvidas: d.duvidas.map((x) => (x === duvida ? { ...x, semResposta: true } : x)) };
+      return;
+    }
+    d = dispensar(d, id);
+    // Combo ou palavra vaga ("shake", "marmita") muda a cada vez: anota sem aprender.
+    if (itens.length === 1 && !ehVaga(duvida.texto)) {
+      const [{ nome, por100g, unidade, fonte, qtd }] = itens;
+      const porcao = unidade.nome === 'g' ? { nome: 'porção', gramas: qtd } : { nome: unidade.nome, gramas: unidade.gramas };
+      let alimento;
+      [d, alimento] = guardarMeu(d, mesmoNome(nome, duvida.texto) ? nome : duvida.texto, { por100g, unidades: [porcao], fonte });
+      itens[0] = { ...itens[0], nome: alimento.nome, chave: alimento.chave };
+    }
+    d = adicionar(d, duvida.dia, duvida.refeicao, itens);
+  });
+  return d;
 }
 export const esquecer = (dados, chave) => ({ ...dados, meus: dados.meus.filter((m) => m.chave !== chave) });
 

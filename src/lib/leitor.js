@@ -56,6 +56,7 @@ const IGNORAR = conjunto(`
 
 const PREPARO = conjunto('grelhado cozido assado frito cru crua refogado caseiro mineral gelado grelhada cozida assada frita refogada caseira gelada natural');
 const VAGAS = conjunto('shake marmita marmitex'); // só dizem algo quando estão no cardápio
+export const ehVaga = (texto) => VAGAS.has(singular(semAcento(texto.trim())));
 const OCASIAO = 'x:churrasco';
 const AGUA = { agua: true };
 const ML_AGUA = { copo: 250, garrafa: 500, garrafinha: 500, unidade: 250 };
@@ -251,7 +252,10 @@ export function lerFrase(texto, catalogo, { refeicao = 'almoco' } = {}) {
     const ps = trecho.filter((p) => !ehLigacao(p.t)).map((p) => p.s);
     const a = catalogo.porNomeExato(ps);
     if (a) guardar([montar(a, q)]);
-    else naoAchei.push({ texto: trecho.map((p) => p.orig).join(' '), qtd: q.qtd ?? 1, refeicao: temDona ? atual : null });
+    else {
+      const peso = /^(g|ml|kg|litro)$/.test(q.nomeMedida) ? MEDIDAS[q.nomeMedida][0] : !q.nomeMedida && q.qtd >= EM_GRAMAS ? 1 : null;
+      naoAchei.push({ texto: trecho.map((p) => p.orig).join(' '), qtd: (q.qtd ?? 1) * (peso ?? 1), refeicao: temDona ? atual : null, ...(peso && { emGramas: true }) });
+    }
     q = novaQtd();
   }
 

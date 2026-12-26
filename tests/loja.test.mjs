@@ -49,6 +49,7 @@ test('Info.plist em português, só em pé e para iPhone atual', () => {
   assert.match(p, /<string>arm64</);
   assert.doesNotMatch(p, /armv7/);
   assert.match(p, /ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/);
+  assert.match(p, /NSCameraUsageDescription<\/key>\s*<string>[^<]+</); // sem isso o iPhone fecha o app ao abrir a câmera
   const iphone = p.match(/UISupportedInterfaceOrientations<\/key>\s*<array>([\s\S]*?)<\/array>/)[1];
   assert.doesNotMatch(iphone, /Landscape/);
   assert.equal(ajustarPlist(p), p); // rodar de novo não muda nada

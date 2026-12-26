@@ -6,9 +6,11 @@ import { criarCatalogo } from './lib/catalogo.js';
 import { cardapioPadrao } from './lib/cardapio-padrao.js';
 import * as E from './lib/estado.js';
 import { criarGuarda } from './lib/guarda.js';
+import { carregarLigacao, guardarLigacao } from './lib/claude.js';
 import { planejarLembretes } from './lib/lembretes.js';
 import { agendarAvisos, aoVoltar, instalarAntes, prefs } from './lib/aparelho.js';
 import { Icone } from './ui/comum.jsx';
+import { usarAnotacao } from './ui/anotar.js';
 import { Hoje } from './ui/hoje.jsx';
 import { Progresso } from './ui/progresso.jsx';
 import { Cardapio } from './ui/cardapio.jsx';
@@ -52,13 +54,16 @@ function App() {
   const [tela, setTela] = useState('hoje');
   const [hoje, setHoje] = useState(() => chaveDia(agora()));
   const [dia, setDia] = useState(hoje);
-  const [antes, setAntes] = useState(null); // para desfazer a última frase
+  const [antes, setAntes] = useState(null); // para desfazer a última frase ou foto
+  const [ligacao, setLigacao] = useState(null); // com o servidor do Claude, se a pessoa ligou
   const [instalar, setInstalar] = useState(instalarAntes);
   const atual = useRef(null);
+  const antesRef = useRef(null);
   const hojeRef = useRef(hoje);
 
   const abrir = () => {
     setErro('');
+    carregarLigacao(prefs).then(setLigacao, () => {});
     guarda.carregar().then((d) => { atual.current = d; setDados(d); }, (e) => setErro(e.message));
   };
   useEffect(abrir, []);
@@ -80,21 +85,28 @@ function App() {
 
   useEffect(() => { if (dados) agendarAvisos(planejarLembretes(dados, agora())); }, [dados, hoje]);
 
-  function mudar(fn, podeDesfazer = false) {
+  // Devolve {antes, depois}, ou null se nada mudou. Com `senao`, a mudança entra no "Desfazer" que já existe;
+  // se não houver um, desfazer leva a senao(velho).
+  function mudar(fn, podeDesfazer = false, senao = null) {
     const velho = atual.current;
     const novo = fn(velho);
-    if (novo === velho) return;
+    if (novo === velho) return null;
+    const volta = senao ? antesRef.current ?? senao(velho) : velho;
     atual.current = novo;
     setDados(novo);
-    setAntes(podeDesfazer ? velho : null);
+    antesRef.current = podeDesfazer ? volta : null;
+    setAntes(antesRef.current);
     guarda.salvar(velho, novo).then(() => setErro(''), () => setErro('Não consegui guardar a última mudança. Veja se o aparelho está sem espaço.'));
+    return { antes: volta, depois: novo };
   }
+  const mudarLigacao = (l) => { setLigacao(l); guardarLigacao(prefs, l); };
 
   const catalogo = useMemo(() => {
     if (!dados) return null;
     const cardapio = Object.fromEntries(REFEICOES.map((r) => [r.id, E.opcoesDe(dados, r.id, hoje)]));
     return criarCatalogo({ meus: dados.meus, porcoes: dados.porcoes, cardapio });
   }, [dados?.meus, dados?.porcoes, dados?.cardapio, hoje]);
+  const anotacao = usarAnotacao({ dados, catalogo, dia, hoje, mudar, ligacao });
 
   if (!dados) return erro ? <main class="pagina"><h1>Meu Prato</h1><p>{erro} Seus dados não foram apagados.</p><button class="botao" onClick={abrir}>Tentar de novo</button></main> : null;
   if (!dados.perfil && instalar) return <Instalar aoPular={() => setInstalar(false)} />;
@@ -108,10 +120,10 @@ function App() {
   return (
     <>
       {erro && <p class="falha" role="alert">{erro}</p>}
-      {tela === 'hoje' && <Hoje {...props} dia={dia} aoMudarDia={setDia} podeDesfazer={antes !== null} aoDesfazer={() => mudar(() => antes)} />}
+      {tela === 'hoje' && <Hoje {...props} anotacao={anotacao} dia={dia} aoMudarDia={setDia} podeDesfazer={antes !== null} aoDesfazer={() => mudar(() => antes)} />}
       {tela === 'progresso' && <Progresso {...props} aoAbrirDia={(d) => { setDia(d); ir('hoje'); }} />}
       {tela === 'cardapio' && <Cardapio {...props} />}
-      {tela === 'ajustes' && <Ajustes {...props} aoRestaurar={(novo) => { mudar(() => ({ ...novo, perfil: novo.perfil ?? atual.current.perfil })); setDia(hoje); ir('hoje'); }} />}
+      {tela === 'ajustes' && <Ajustes {...props} ligacao={ligacao} aoLigar={mudarLigacao} aoRestaurar={(novo) => { mudar(() => ({ ...novo, perfil: novo.perfil ?? atual.current.perfil })); setDia(hoje); ir('hoje'); }} />}
       <nav class="abas" aria-label="Telas">{TELAS.map(([id, nome]) =>
         <button key={id} aria-current={tela === id ? 'page' : undefined} onClick={() => ir(id)}><Icone nome={id} />{nome}</button>)}</nav>
     </>

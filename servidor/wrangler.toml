@@ -1,0 +1,7 @@
+name = "meu-prato-claude"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+# Segredos, postos com "wrangler secret put": ANTHROPIC_API_KEY e CODIGO.

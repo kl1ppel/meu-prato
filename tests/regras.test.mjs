@@ -93,6 +93,15 @@ test('alimento desconhecido é aprendido com as calorias ditas', () => {
   assert.equal(d.meus[0].por100g.kcal, 350);
 });
 
+test('comida desconhecida pesada em gramas conta pelo peso, não por unidade', () => {
+  for (const [frase, gramas] of [['200 g de xurumela', 200], ['200 xurumela', 200], ['meio quilo de xurumela', 500]]) {
+    const { naoAchei: [n] } = lerFrase(frase, criarCatalogo(), {});
+    assert.deepEqual([n.qtd, n.emGramas], [gramas, true], frase);
+    const d = E.aprender(base(), HOJE, { ...n, refeicao: 'lanches', kcal: 300 });
+    assert.equal(somar(E.diaDe(d, HOJE).lanches).kcal, gramas * 3, frase);
+  }
+});
+
 test('água e exercício ficam entre zero e o máximo', () => {
   assert.equal(E.diaDe(E.mudarDia(base(), HOJE, { aguaMl: -50 }), HOJE).aguaMl, 0);
   assert.equal(E.diaDe(E.mudarDia(base(), HOJE, { aguaMl: 99999 }), HOJE).aguaMl, 10000);

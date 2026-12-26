@@ -3,6 +3,7 @@ import * as E from '../lib/estado.js';
 import { calcularMeta } from '../lib/meta.js';
 import { exportar, importar } from '../lib/copia.js';
 import { fmt, lerNumero } from '../lib/numeros.js';
+import { conferirLigacao, lerLigacao } from '../lib/claude.js';
 import { entregarArquivo, noAparelho, permitirAvisos } from '../lib/aparelho.js';
 import { Campo, Escolha } from './comum.jsx';
 
@@ -74,7 +75,41 @@ export function Restaurar({ temDados, aoRestaurar }) {
   );
 }
 
-export function Ajustes({ dados, hoje, aoMudar, aoRestaurar }) {
+function Claude({ ligacao, aoLigar }) {
+  const [texto, setTexto] = useState('');
+  const [aviso, setAviso] = useState('');
+  const [indo, setIndo] = useState(false);
+  async function ligar(e) {
+    e.preventDefault();
+    const nova = lerLigacao(texto);
+    if (!nova) { setAviso('Esse endereço está incompleto. Copie desde o https:// até o fim do código.'); return; }
+    setAviso('');
+    setIndo(true);
+    try {
+      await conferirLigacao(nova);
+      aoLigar(nova);
+      setTexto('');
+    } catch (x) {
+      setAviso(x.message);
+    }
+    setIndo(false);
+  }
+  return (
+    <section><h2>Claude</h2>
+      {ligacao ? <>
+        <p class="fraco">Ligado. Toque na câmera, na tela Hoje, para anotar pela foto. Comida que o app não conhece ele pergunta ao Claude. Só essa foto ou essa frase sai do aparelho.</p>
+        <button class="texto perigo" onClick={() => aoLigar(null)}>Desligar</button>
+      </> : <form class="form" onSubmit={ligar}>
+        <p class="fraco">Lê a foto do prato e a comida que o app não conhece. Precisa de internet e de um servidor seu, com a sua chave do Claude.</p>
+        <Campo rotulo="Endereço da ligação"><input id="ligacao" type="url" autocomplete="off" autocapitalize="off" spellcheck={false} value={texto} onInput={(e) => setTexto(e.currentTarget.value)} /></Campo>
+        <button class="botao largo" disabled={!texto.trim() || indo}>{indo ? 'Ligando…' : 'Ligar'}</button>
+      </form>}
+      <p role="alert" class="nota perigo">{aviso}</p>
+    </section>
+  );
+}
+
+export function Ajustes({ dados, hoje, ligacao, aoLigar, aoMudar, aoRestaurar }) {
   const [aviso, setAviso] = useState('');
   const [avisoCopia, setAvisoCopia] = useState('');
   const { lembrete } = dados;
@@ -92,6 +127,7 @@ export function Ajustes({ dados, hoje, aoMudar, aoRestaurar }) {
       <section><h2>Você e a meta</h2>
         <FormPerfil perfil={dados.perfil} pesoKg={E.pesoEm(dados, hoje)} botao="Guardar" aoSalvar={(perfil) => aoMudar((d) => ({ ...d, perfil }))} />
       </section>
+      <Claude ligacao={ligacao} aoLigar={aoLigar} />
       {noAparelho && <section><h2>Lembrete</h2>
         <p class="fraco">Um aviso por dia, e só quando o dia tem menos de três refeições anotadas.</p>
         <div class="dupla">
@@ -100,8 +136,8 @@ export function Ajustes({ dados, hoje, aoMudar, aoRestaurar }) {
         </div>
         <p role="status" class="nota">{aviso}</p>
       </section>}
-      {dados.meus.length > 0 && <section><h2>Alimentos que você ensinou</h2>
-        <ul class="lista">{dados.meus.map((m) => <li key={m.chave}><span>{m.nome}<small>{fmt(m.por100g.kcal * (m.unidades[0].gramas / 100))} kcal cada</small></span>
+      {dados.meus.length > 0 && <section><h2>Alimentos aprendidos</h2>
+        <ul class="lista">{dados.meus.map((m) => <li key={m.chave}><span>{m.nome}<small>{fmt(m.por100g.kcal * (m.unidades[0].gramas / 100))} kcal por {m.unidades[0].nome}{m.fonte === 'claude' && ', estimado pelo Claude'}</small></span>
           <button class="texto perigo" aria-label={`Esquecer ${m.nome}`} onClick={() => aoMudar((d) => E.esquecer(d, m.chave))}>Esquecer</button></li>)}</ul>
       </section>}
       <section><h2>Seus dados</h2>

@@ -3,7 +3,7 @@ import { dadosVazios } from './estado.js';
 
 const PREFIXO = 'mp.';
 const MES = 'mp.mes.';
-const PARTES = ['perfil', 'pesos', 'cardapio', 'meus', 'porcoes', 'lembrete'];
+const PARTES = ['perfil', 'pesos', 'cardapio', 'meus', 'porcoes', 'lembrete', 'duvidas'];
 
 export function criarGuarda(prefs) {
   let fila = Promise.resolve();

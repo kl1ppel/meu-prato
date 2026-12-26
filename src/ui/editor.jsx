@@ -4,7 +4,7 @@ import { REFEICOES } from '../lib/datas.js';
 import { fmt, lerNumero } from '../lib/numeros.js';
 import { Folha } from './comum.jsx';
 
-export const FONTE = { aproximado: 'aproximado', meu: 'ensinado por você' };
+export const FONTE = { aproximado: 'aproximado', meu: 'ensinado por você', claude: 'estimado pelo Claude' };
 
 // Cada mudança vale na hora; não há o que confirmar.
 export function EditorItem({ item, catalogo, refeicao, aoMudar, aoMover, aoApagar, aoFechar }) {

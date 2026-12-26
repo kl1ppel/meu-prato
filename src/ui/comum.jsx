@@ -8,6 +8,7 @@ const DESENHOS = {
   esq: <path d="M15 5l-7 7 7 7" />,
   dir: <path d="M9 5l7 7-7 7" />,
   enviar: <path d="M12 20V5M5.5 11.5L12 5l6.5 6.5" />,
+  camera: <><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.7l1.6-2.5h6.4L16.8 7h2.7A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" /><circle cx="12" cy="12.8" r="3.6" /></>,
   feito: <path d="M4.5 12.5l5 5L19.5 7" />,
   fechar: <path d="M6 6l12 12M18 6L6 18" />,
 };

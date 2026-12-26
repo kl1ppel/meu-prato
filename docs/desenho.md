@@ -15,7 +15,7 @@ O app anterior (Cronograma alimentar, dentro do Claude) foi usado por dois dias.
 
 ## Fora desta versão
 
-Foto do prato, código de barras, fotos do corpo, sincronizar entre aparelhos, conta de usuário.
+Código de barras, fotos do corpo, sincronizar entre aparelhos, conta de usuário.
 
 ## O que faria falhar mesmo funcionando
 
@@ -29,7 +29,7 @@ Foto do prato, código de barras, fotos do corpo, sincronizar entre aparelhos, c
 | Caminho | Ganho | Custo | Decisão |
 |---|---|---|---|
 | Continuar dentro do Claude | O Claude entende qualquer frase | Não entra em loja nenhuma | Descartado pelo pedido da loja |
-| App próprio com IA paga | Entende qualquer frase e foto | Chave paga dentro do app, precisa de internet | Descartado |
+| App próprio com IA paga | Entende qualquer frase e foto | Chave paga, precisa de internet | Entrou depois, como complemento opcional (veja "Claude") |
 | **App próprio com leitor de frases local** | Grátis, na hora, sem internet, privado | Só entende comida que conhece; o resto ele pergunta e aprende | **Escolhido (decisão do construtor)** |
 
 Empacotado com Capacitor: a mesma página vira app de iPhone. O instalador (.ipa) só pode ser montado em macOS, então sai pelo GitHub Actions.
@@ -63,3 +63,13 @@ A mesma página, publicada no GitHub Pages, entra na Tela de Início e abre em t
 - `src/sw.js` guarda todos os arquivos na primeira visita; depois o app abre sempre dali. A versão é a soma dos arquivos, então qualquer mudança vira versão nova.
 - No iPhone, a aba do Safari e o ícone guardam dados separados. Por isso a aba pede para instalar antes de perguntar qualquer coisa.
 - Sem lembrete: avisar com o app fechado exigiria um servidor. A cópia sai pelo Compartilhar do iPhone.
+
+## Claude (desde 2026-12-25)
+
+Pedido do dono: que o app analise com o Claude, como o antigo fazia, sem limite de gasto.
+
+- **O leitor local continua na frente.** O Claude só recebe a foto, ou a frase que tem comida desconhecida. O resto segue grátis, na hora e sem internet.
+- **Nada pede conferência.** A resposta entra direto na refeição, marcada como "estimado", com Desfazer. Comida de frase fica aprendida e não é perguntada de novo; "shake", "marmita" e combos não, porque mudam a cada vez.
+- **Nada se perde.** O que o app não conhece fica em `duvidas`, nos dados, até alguém responder: o Claude, quando houver internet, ou a pessoa, dizendo as calorias. Só a foto se perde se o app for fechado antes da resposta.
+- **A chave fica no servidor** (`servidor/worker.js`, Cloudflare Workers), protegido por um código pessoal. O endereço dele não aparece no código publicado: a pessoa cola em Ajustes. O servidor não guarda nem registra foto ou frase.
+- **A foto é reduzida no aparelho** (1.232 px, sem os dados de local). Modelo: Claude Opus 5.6.

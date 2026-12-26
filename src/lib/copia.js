@@ -28,7 +28,7 @@ function item(x) {
   const por100g = valores(o.por100g);
   const qtd = numero(o.qtd, 0.01, 5000);
   if (!nome || !u || !por100g || !qtd) return null;
-  return { id: texto(o.id) ?? crypto.randomUUID(), nome, chave: texto(o.chave), fonte: ['taco', 'meu'].includes(o.fonte) ? o.fonte : 'aproximado', por100g, unidade: u, qtd };
+  return { id: texto(o.id) ?? crypto.randomUUID(), nome, chave: texto(o.chave), fonte: ['taco', 'meu', 'claude'].includes(o.fonte) ? o.fonte : 'aproximado', por100g, unidade: u, qtd };
 }
 const itens = (x) => lista(x).map(item).filter(Boolean);
 
@@ -60,7 +60,7 @@ export function importar(entrada) {
       .filter((op) => op.nome && op.itens.length);
   }
   d.meus = lista(o.meus)
-    .map((m) => ({ chave: texto(m?.chave), nome: texto(m?.nome), por100g: valores(m?.por100g), unidades: lista(m?.unidades).map(unidade).filter(Boolean).map(({ nome, gramas }) => ({ nome, gramas })) }))
+    .map((m) => ({ chave: texto(m?.chave), nome: texto(m?.nome), por100g: valores(m?.por100g), unidades: lista(m?.unidades).map(unidade).filter(Boolean).map(({ nome, gramas }) => ({ nome, gramas })), ...(m?.fonte === 'claude' && { fonte: 'claude' }) }))
     .filter((m) => /^m:/.test(m.chave ?? '') && m.nome && m.por100g && m.unidades.length);
   for (const [chave, p] of Object.entries(objeto(o.porcoes))) {
     const u = unidade(p?.unidade);
