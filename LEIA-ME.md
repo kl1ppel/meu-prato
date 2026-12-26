@@ -13,7 +13,7 @@ Cada envio para a `main` publica a página de novo (`.github/workflows/pagina.ym
 
 ## A versão que mora dentro do Claude
 
-`npm run claude` monta em `claude/` o mesmo app para publicar como artifact no claude.ai. Lá, a foto e a comida desconhecida saem da **assinatura** de quem abre, sem chave nem servidor, e os dados ficam no banco da própria página. Capacidades que ela declara: `db` (só o dono lê e escreve), `sample` com imagens, `downloads` e `ui`.
+`npm run claude` monta em `claude/` o mesmo app para publicar como artifact no claude.ai. Lá, a foto e a comida desconhecida saem da **assinatura** de quem abre, sem chave nem servidor, e os dados ficam no banco da própria página. Capacidades que ela declara: `db` (só o dono lê e escreve), `sample` com imagens e `downloads`. Sem `ui`: ela esconde a barra com o botão de compartilhar, e o dono precisa dele.
 
 ## Ligar o Claude no app do Safari (opcional, pago à parte)
 
