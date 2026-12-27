@@ -5,13 +5,13 @@ import { criarItem, descreverQtd, nutrientesDo, somar } from '../lib/itens.js';
 import { fmt, lerNumero } from '../lib/numeros.js';
 import { contasDoDia } from '../lib/progresso.js';
 import { Icone } from './comum.jsx';
-import { EditorItem } from './editor.jsx';
+import { EditorExercicio, EditorItem } from './editor.jsx';
 
 const SELO = { aproximado: ', aproximado', claude: ', estimado' };
 const kcalDe = (itens) => fmt(somar(itens).kcal);
 const largura = (parte, todo) => `${Math.min(100, Math.max(0, todo > 0 ? (parte / todo) * 100 : 0))}%`;
 
-function Topo({ dia, hoje, contas, aoMudarDia }) {
+function Topo({ dia, hoje, contas, exercicios, gasto, aoMudarDia }) {
   const { total, resta, meta, proteina } = contas;
   return (
     <>
@@ -24,6 +24,7 @@ function Topo({ dia, hoje, contas, aoMudarDia }) {
       <div class="medidores">
         <div><p><span>Calorias</span><span>{fmt(total.kcal)} de {fmt(meta)}</span></p><div class="medidor"><i style={{ width: largura(total.kcal, meta) }} /></div></div>
         <div><p><span>Proteína</span><span>{fmt(total.prot)} de {fmt(proteina)} g</span></p><div class="medidor"><i style={{ width: largura(total.prot, proteina) }} /></div></div>
+        {gasto > 0 && <p class="gasto"><span>{[...new Set(exercicios.map((x) => x.nome))].join(', ')}</span><span>{fmt(gasto)} kcal gastas</span></p>}
       </div>
     </>
   );
@@ -99,6 +100,21 @@ function Refeicao({ refeicao, dia, dados, hoje, aberta, aoAbrir, aoMudar, aoEdit
   );
 }
 
+function Exercicios({ exercicios, gasto, metaFixa, aoEditar }) {
+  if (!exercicios.length) return <section class="refeicao" aria-label="Exercício"><header><h2>Exercício</h2></header><p class="nota">Escreva no campo lá de cima, como “caminhei 40 min”.</p></section>;
+  return (
+    <section class="refeicao feita" aria-label="Exercício">
+      <header><h2>Exercício</h2><p><b>{fmt(gasto)}</b> kcal gastas</p></header>
+      <ul class="itens">
+        {exercicios.map((x) => <li key={x.id}><button onClick={() => aoEditar(x.id)}>
+          <span>{x.nome}<small>{[x.minutos && `${fmt(x.minutos)} min`, x.fonte === 'estimado' && 'estimado'].filter(Boolean).join(', ')}</small></span><span>{fmt(x.kcal)}</span>
+        </button></li>)}
+      </ul>
+      <p class="nota">{metaFixa ? 'Sua meta é fixa: o exercício não muda as calorias que restam.' : 'Já somado na meta do dia.'}</p>
+    </section>
+  );
+}
+
 function Foto({ foto, aoRepetir, aoLargar }) {
   return (
     <div class="duvida foto">
@@ -114,9 +130,13 @@ export function Hoje({ dados, catalogo, dia, hoje, anotacao, aoMudarDia, aoMudar
   const [frase, setFrase] = useState('');
   const [aberta, setAberta] = useState(null);
   const [editando, setEditando] = useState(null); // {refeicao, id}
+  const [treino, setTreino] = useState(null); // id do exercício aberto
   const campo = useRef(null);
   const camera = useRef(null);
   const contas = contasDoDia(dados, dia);
+  const exercicios = E.exerciciosDo(E.diaDe(dados, dia));
+  const gasto = E.diaDe(dados, dia).exercicioKcal;
+  const exercicio = exercicios.find((x) => x.id === treino);
   const item = editando && E.diaDe(dados, dia)[editando.refeicao].find((i) => i.id === editando.id);
   const deOutroDia = (d) => (d === dia ? '' : ` (${nomeDia(d, hoje).toLowerCase()}, ${dataMedia(d)})`);
 
@@ -138,12 +158,12 @@ export function Hoje({ dados, catalogo, dia, hoje, anotacao, aoMudarDia, aoMudar
   return (
     <main>
       <div class="campo-amarelo">
-        <Topo dia={dia} hoje={hoje} contas={contas} aoMudarDia={(d) => { anotacao.limparResposta(); setAberta(null); aoMudarDia(d); }} />
+        <Topo dia={dia} hoje={hoje} contas={contas} exercicios={exercicios} gasto={gasto} aoMudarDia={(d) => { anotacao.limparResposta(); setAberta(null); aoMudarDia(d); }} />
         <form class="frase" onSubmit={enviar}>
-          <label for="frase">O que você comeu?</label>
+          <label for="frase">O que você comeu ou treinou?</label>
           <div class={anotarFoto ? 'com-camera' : undefined}>
             <textarea id="frase" ref={campo} rows="2" enterkeyhint="send" value={frase}
-              placeholder="Exemplo: café foi 2 ovos e 1 pão, almoço arroz, feijão e bife"
+              placeholder="Exemplo: café foi 2 ovos e 1 pão, caminhei 40 min"
               onInput={(e) => setFrase(e.currentTarget.value)}
               onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && !e.isComposing && enviar(e)} />
             {anotarFoto && <button type="button" class="camera" aria-label="Anotar pela foto" disabled={foto?.lendo} onClick={() => camera.current.click()}><Icone nome="camera" /></button>}
@@ -167,12 +187,17 @@ export function Hoje({ dados, catalogo, dia, hoje, anotacao, aoMudarDia, aoMudar
       <div class="refeicoes">
         {REFEICOES.map((r) => <Refeicao key={r.id} refeicao={r} dia={dia} dados={dados} hoje={hoje} aberta={aberta === r.id}
           aoAbrir={setAberta} aoMudar={aoMudar} aoEditar={(refeicao, id) => setEditando({ refeicao, id })} />)}
+        <Exercicios exercicios={exercicios} gasto={gasto} metaFixa={dados.perfil.metaManual != null} aoEditar={setTreino} />
       </div>
       {item && <EditorItem key={item.id} item={item} catalogo={catalogo} refeicao={editando.refeicao}
         aoMudar={(novo) => aoMudar((d) => E.trocarItem(d, dia, editando.refeicao, novo))}
         aoMover={(para) => { aoMudar((d) => E.moverItem(d, dia, editando.refeicao, para, item.id)); setEditando({ refeicao: para, id: item.id }); }}
         aoApagar={() => { aoMudar((d) => E.apagarItem(d, dia, editando.refeicao, item.id)); setEditando(null); }}
         aoFechar={() => setEditando(null)} />}
+      {exercicio && <EditorExercicio key={exercicio.id} exercicio={exercicio}
+        aoMudar={(novo) => aoMudar((d) => E.trocarExercicio(d, dia, novo))}
+        aoApagar={() => { aoMudar((d) => E.apagarExercicio(d, dia, exercicio.id)); setTreino(null); }}
+        aoFechar={() => setTreino(null)} />}
     </main>
   );
 }

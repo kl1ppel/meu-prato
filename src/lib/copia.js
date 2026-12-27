@@ -1,6 +1,7 @@
 // Cópia dos dados num texto só. Ao restaurar, tudo que não tem o formato certo fica de fora.
 import { REFEICOES } from './datas.js';
 import { dadosVazios, diaVazio } from './estado.js';
+import { MAX_KCAL, somarExercicios } from './exercicio.js';
 import { criarUnidade } from './medidas.js';
 
 const APP = 'meu-prato';
@@ -31,6 +32,16 @@ function item(x) {
   return { id: texto(o.id) ?? crypto.randomUUID(), nome, chave: texto(o.chave), fonte: ['taco', 'meu', 'claude'].includes(o.fonte) ? o.fonte : 'aproximado', por100g, unidade: u, qtd };
 }
 const itens = (x) => lista(x).map(item).filter(Boolean);
+
+function exercicio(x) {
+  const o = objeto(x);
+  const nome = texto(o.nome);
+  const kcal = numero(o.kcal, 1, MAX_KCAL);
+  const porMinuto = numero(o.porMinuto, 0.01, 200);
+  if (!nome || !kcal) return null;
+  const e = { id: texto(o.id) ?? crypto.randomUUID(), nome, minutos: numero(o.minutos, 1, 600), kcal };
+  return o.fonte === 'estimado' && porMinuto && e.minutos ? { ...e, fonte: 'estimado', porMinuto } : { ...e, fonte: 'dito' };
+}
 
 function perfil(x) {
   const o = objeto(x);
@@ -76,6 +87,10 @@ export function importar(entrada) {
       for (const { id } of REFEICOES) dia[id] = itens(objeto(bd)[id]);
       dia.aguaMl = numero(bd?.aguaMl, 0, 10000) ?? 0;
       dia.exercicioKcal = numero(bd?.exercicioKcal, 0, 5000) ?? 0;
+      if (Array.isArray(bd?.exercicios)) {
+        dia.exercicios = bd.exercicios.map(exercicio).filter(Boolean);
+        dia.exercicioKcal = somarExercicios(dia.exercicios);
+      }
       (d.meses[data.slice(0, 7)] ??= {})[data] = dia;
     }
   }

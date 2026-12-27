@@ -18,7 +18,6 @@ function DiaDeHoje({ dados, hoje, aoMudar }) {
   const dia = E.diaDe(dados, hoje);
   const ideal = aguaIdeal(E.pesoEm(dados, hoje), dia.exercicioKcal);
   const ideia = sugestao(dados, hoje, refeicaoDaHora(agora()));
-  const [treino, setTreino] = useState(null);
   const agua = (ml) => aoMudar((d) => E.mudarDia(d, hoje, { aguaMl: E.diaDe(d, hoje).aguaMl + ml }));
   return (
     <section>
@@ -36,11 +35,10 @@ function DiaDeHoje({ dados, hoje, aoMudar }) {
           <button disabled={!dia.aguaMl} onClick={() => agua(-250)}>− 250 ml</button>
         </div>
       </div>
-      <label class="campo em-linha"><span>Exercício de hoje, em kcal<small>{dados.perfil.metaManual ? 'Sua meta é fixa, então não soma nela.' : 'Soma na meta do dia.'}</small></span>
-        <input id="treino" inputMode="numeric" autocomplete="off" placeholder="0" value={treino ?? (dia.exercicioKcal || '')}
-          onInput={(e) => { setTreino(e.currentTarget.value); aoMudar((d) => E.mudarDia(d, hoje, { exercicioKcal: lerNumero(e.currentTarget.value) ?? 0 })); }}
-          onBlur={() => setTreino(null)} />
-      </label>
+      <div class="contador">
+        <p><b>Exercício</b><span>{fmt(dia.exercicioKcal)} kcal gastas</span></p>
+        <small>{E.exerciciosDo(dia).map((x) => (x.minutos ? `${x.nome}, ${fmt(x.minutos)} min` : x.nome)).join(' · ') || 'Anote na tela Hoje, como “caminhei 40 min”.'}</small>
+      </div>
     </section>
   );
 }

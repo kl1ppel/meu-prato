@@ -45,7 +45,7 @@ Empacotado com Capacitor: a mesma página vira app de iPhone. O instalador (.ipa
 
 ## Dados
 
-Tudo no aparelho (Preferences do iOS): `perfil`, `pesos`, `cardapio`, `meus` (alimentos aprendidos), `porcoes`, `lembrete` e um registro por mês (`mes.AAAA-MM`). Os valores por 100 g ficam gravados no item, então o histórico não muda se a tabela mudar.
+Tudo no aparelho (Preferences do iOS): `perfil`, `pesos`, `cardapio`, `meus` (alimentos aprendidos), `porcoes`, `lembrete` e um registro por mês (`mes.AAAA-MM`). Em cada dia, `exercicios` é a lista e `exercicioKcal` é sempre a soma dela; dia anterior a 2026-12-27 só tem a soma. Os valores por 100 g ficam gravados no item, então o histórico não muda se a tabela mudar.
 
 Os alimentos vêm da TACO (4ª edição, NEPA/Unicamp). Os que ela não tem (whey, pizza, pastel assado) usam médias aproximadas e aparecem com a marca "aproximado".
 
@@ -82,3 +82,14 @@ Nem toda assinatura do Claude cobre o uso em apps de fora. Dentro do Claude, a p
 - **Um documento por dia** no banco, para dois aparelhos abertos não apagarem o que o outro anotou. Só vai o que mudou aqui; o que muda fora entra na tela na hora.
 - **Nunca abre vazio por engano.** Se o banco não responde, mostra erro em vez da tela de primeiro uso.
 - **Avisos** são uma tarefa agendada na conta do Claude, duas vezes por dia, que lê o dia e só fala quando falta anotar. O texto não cita calorias nem comida, porque aparece na tela bloqueada.
+
+## Exercício (desde 2026-12-27)
+
+Pedido do dono: um contador do exercício feito no dia e de quanto ele queimou. Antes só havia um campo de kcal em Progresso, e era preciso saber o número.
+
+- **É a mesma frase da comida.** "caminhei 40 min" entra na hora, sem conferência, com Desfazer. Tocar no exercício corrige o tempo ou as calorias.
+- **A conta:** (MET − 1) × peso × horas. O −1 tira o gasto de repouso, como as calorias ativas do relógio. Os MET são do 2024 Adult Compendium of Physical Activities. Sem tempo dito, vale um treino comum daquele exercício.
+- **O número do relógio vale mais** que a estimativa: "musculação 1 hora, 320 kcal".
+- **Só mostra o gasto** (decisão do dono): meta fixa não muda com exercício. A meta calculada continua somando, porque parte de um dia sem exercício.
+- **Citar não é fazer:** "2 ovos pós-treino", "não corri" e "vou caminhar" não contam.
+- **Caminhos descartados:** perguntar ao Claude (gasta limite, e não funciona no Safari) e um formulário com lista de exercícios (mais toques do que uma frase).

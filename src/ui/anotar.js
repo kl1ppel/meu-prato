@@ -10,7 +10,7 @@ import { somar } from '../lib/itens.js';
 import { lerFrase } from '../lib/leitor.js';
 import { fmt } from '../lib/numeros.js';
 
-// O que entrou no dia entre dois momentos: ['Almoço: 420 kcal', 'Água: 500 ml'].
+// O que entrou no dia entre dois momentos: ['Almoço: 420 kcal', 'Caminhada: 168 kcal gastas', 'Água: 500 ml'].
 function novidades(antes, depois, dia) {
   const [a, b] = [E.diaDe(antes, dia), E.diaDe(depois, dia)];
   const peso = (d) => d.pesos.find((p) => p.data === dia)?.kg;
@@ -18,6 +18,7 @@ function novidades(antes, depois, dia) {
     const novos = b[r.id].slice(a[r.id].length);
     return novos.length && `${r.nome}: ${fmt(somar(novos).kcal)} kcal`;
   });
+  for (const x of E.exerciciosDo(b).slice(E.exerciciosDo(a).length)) partes.push(`${x.nome}: ${fmt(x.kcal)} kcal gastas`);
   if (b.aguaMl > a.aguaMl) partes.push(`Água: ${fmt(b.aguaMl - a.aguaMl)} ml`);
   if (peso(depois) !== peso(antes)) partes.push(`Peso: ${fmt(peso(depois), 1)} kg`);
   return partes.filter(Boolean);
@@ -34,7 +35,7 @@ export function usarAnotacao({ dados, catalogo, dia, hoje, mudar, ligacao }) {
     const leitura = lerFrase(frase, catalogo, { refeicao: refeicao() });
     const r = mudar((d) => E.aplicarFrase(d, leitura, dia, frase), true);
     if (!r) {
-      setResposta({ linhas: ['Não achei comida nessa frase. Tente algo como “2 ovos e 1 pão”.'], dia, nada: true });
+      setResposta({ linhas: ['Não achei comida nem exercício nessa frase. Tente algo como “2 ovos e 1 pão” ou “caminhei 40 min”.'], dia, nada: true });
       return false;
     }
     const alvo = somarDias(dia, leitura.dia);

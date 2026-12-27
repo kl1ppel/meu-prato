@@ -58,9 +58,10 @@ npm install
 npm run dev     # abre em http://localhost:5190
 npm run pagina  # monta a versão do Safari em pagina/
 npm test
-node scripts/experimentar.mjs "café foi 2 ovos e 1 pão"
+node scripts/experimentar.mjs "café foi 2 ovos e 1 pão, caminhei 40 min"
 ```
 
+- `src/lib/exercicio.js` lê os exercícios da frase e estima o gasto.
 - `src/lib/leitor.js` lê as frases; `src/dados/comuns.js` tem os alimentos do dia a dia e os apelidos.
 - `src/dados/taco.js` é gerado de `fontes/taco-alimentos.csv` (`npm run taco`).
 - `src/claude/` é o que muda na versão dentro do Claude: onde guarda (`guarda.js`) e como pergunta (`ligacao.js`). `src/lib/pedido.js` tem as instruções que o Claude recebe nas duas versões.

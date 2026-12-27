@@ -3,6 +3,7 @@
 //          lembrete: {ligado, hora}, meses: {'AAAA-MM': {'AAAA-MM-DD': Dia}},
 //          duvidas: [{id, dia, refeicao, texto, qtd, emGramas?, frase, semResposta?}]} (o que o leitor não conheceu, até alguém responder)
 import { REFEICOES, mesDe, somarDias } from './datas.js';
+import { criarExercicio, somarExercicios } from './exercicio.js';
 import { copiarItens, criarItem } from './itens.js';
 import { ehVaga } from './leitor.js';
 import { GRAMA, criarUnidade } from './medidas.js';
@@ -41,6 +42,17 @@ export const mudarDia = (dados, chave, { aguaMl, exercicioKcal }) => comDia(dado
   exercicioKcal: exercicioKcal === undefined ? d.exercicioKcal : limitar(exercicioKcal, 5000),
 }));
 
+// ---- exercício: `exercicioKcal` é sempre a soma da lista. Dia de antes da lista só tem o número, e ele vira um item.
+export const exerciciosDo = (dia) => dia.exercicios
+  ?? (dia.exercicioKcal ? [{ id: 'anterior', nome: 'Exercício', minutos: null, kcal: dia.exercicioKcal, fonte: 'dito' }] : []);
+const comExercicios = (dados, chave, mudar) => comDia(dados, chave, (d) => {
+  const exercicios = mudar(exerciciosDo(d));
+  return { ...d, exercicios, exercicioKcal: somarExercicios(exercicios) };
+});
+export const adicionarExercicios = (dados, chave, novos) => (novos.length ? comExercicios(dados, chave, (l) => [...l, ...novos]) : dados);
+export const trocarExercicio = (dados, chave, ex) => comExercicios(dados, chave, (l) => l.map((x) => (x.id === ex.id ? ex : x)));
+export const apagarExercicio = (dados, chave, id) => comExercicios(dados, chave, (l) => l.filter((x) => x.id !== id));
+
 export function registrarPeso(dados, data, kg) {
   const outros = dados.pesos.filter((p) => p.data !== data);
   return { ...dados, pesos: [...outros, { data, kg: Math.round(kg * 10) / 10 }].sort((a, b) => a.data.localeCompare(b.data)) };
@@ -58,6 +70,7 @@ export function aplicarFrase(dados, leitura, chave, frase = '') {
   for (const refeicao of leitura.repetirOntem) d = repetirDiaAnterior(d, dia, refeicao);
   if (leitura.aguaMl) d = mudarDia(d, dia, { aguaMl: diaDe(d, dia).aguaMl + leitura.aguaMl });
   if (leitura.pesoKg) d = registrarPeso(d, dia, leitura.pesoKg);
+  d = adicionarExercicios(d, dia, leitura.exercicios.map((x) => criarExercicio(x, pesoEm(d, dia))));
   if (leitura.naoAchei.length) d = { ...d, duvidas: [...d.duvidas, ...leitura.naoAchei.map((n) => ({ ...n, id: crypto.randomUUID(), dia, frase }))] };
   return d;
 }

@@ -1,7 +1,8 @@
-// Lê uma frase do jeito que se fala e devolve o que foi comido, por refeição. Roda no aparelho, sem internet.
+// Lê uma frase do jeito que se fala e devolve o que foi comido, por refeição, e o exercício feito. Roda no aparelho, sem internet.
 // "café foi 2 ovos, almoço marmita de frango e à tarde um pastel" → {refeicoes: {cafe, almoco, lanches...}, naoAchei, ...}
 import { GRAMA, criarUnidade } from './medidas.js';
 import { criarItem, copiarItens } from './itens.js';
+import { criarLeitorDeExercicio } from './exercicio.js';
 import { lerNumero } from './numeros.js';
 import { semAcento, singular, ehLigacao } from './texto.js';
 
@@ -52,7 +53,8 @@ const IGNORAR = conjunto(`
   no na nos nas num numa ao em hoje ontem agora so apenas tava estava bem bom boa gostoso gostosa delicioso delicia depois antes ainda tambem acho que
   uns umas uns meu minha pra pro para por junto cerca aproximadamente quase tipo mesmo la aqui casa trabalho restaurante dia vapor forno
   grelhado grelhada cozido cozida assado assada frito frita cru crua refogado refogada caseiro caseira mineral gas gelo gelado gelada quente normal
-  inteiro inteira nao nada pulei bati preparei misturei almocar sobremesa sobra resto mae pai avo sogra namorada namorado amigo amiga festa aniversario casa treino treinar pos pre kcal x repeti novamente outro outra`);
+  inteiro inteira nao nada pulei bati preparei misturei almocar sobremesa sobra resto mae pai avo sogra namorada namorado amigo amiga festa aniversario casa treino treinar pos pre kcal x repeti novamente outro outra
+  fui vou vim estive voltei cheguei joguei pratiquei dei andei subi exercicio queimei gastei`);
 
 const PREPARO = conjunto('grelhado cozido assado frito cru crua refogado caseiro mineral gelado grelhada cozida assada frita refogada caseira gelada natural');
 const VAGAS = conjunto('shake marmita marmitex'); // só dizem algo quando estão no cardápio
@@ -73,6 +75,7 @@ export function lerFrase(texto, catalogo, { refeicao = 'almoco' } = {}) {
   const T = separar(texto);
   const refeicoes = { cafe: [], almoco: [], lanches: [], jantar: [], extras: [] };
   const naoAchei = [];
+  const exercicios = [];
   let aguaMl = 0;
   let pesoKg = null;
   let atual = refeicao;
@@ -192,6 +195,11 @@ export function lerFrase(texto, catalogo, { refeicao = 'almoco' } = {}) {
     return { id: 'cafe', n: 1 };
   }
 
+  const exercicio = criarLeitorDeExercicio(T, {
+    numero, eMeio, corte, sequencia, marca,
+    comida: (i) => !!alimento(i) || VAGAS.has(T[i].s) || !!opcao(i, false),
+  });
+
   // ---- o que fazer com cada peça
   const guardar = (itens) => {
     if (temDona) refeicoes[atual].push(...itens);
@@ -278,6 +286,15 @@ export function lerFrase(texto, catalogo, { refeicao = 'almoco' } = {}) {
       continue;
     }
     if (mudo) { i++; continue; }
+
+    const ex = exercicio(i);
+    if (ex) {
+      fecharDesconhecido();
+      if (ex.feito) { exercicios.push(ex.feito); depoisDeItem = false; }
+      q = novaQtd();
+      i += ex.n;
+      continue;
+    }
 
     // peso do corpo
     if (t === 'pesei' || t === 'peso') {
@@ -466,5 +483,5 @@ export function lerFrase(texto, catalogo, { refeicao = 'almoco' } = {}) {
   }
   for (const v of vagas) if (!refeicoes[v.refeicao ?? atual].length) naoAchei.push({ ...v, refeicao: v.refeicao ?? atual });
 
-  return { dia, refeicoes, naoAchei, repetirOntem: [...new Set(repetirOntem.map((x) => x ?? atual))], aguaMl: Math.min(aguaMl, 10000), pesoKg };
+  return { dia, refeicoes, naoAchei, repetirOntem: [...new Set(repetirOntem.map((x) => x ?? atual))], aguaMl: Math.min(aguaMl, 10000), pesoKg, exercicios };
 }
